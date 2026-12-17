@@ -13,13 +13,13 @@ export const IPC = {
   returnToLibrary: 'notes:return-to-library',
   createFloatingNote: 'notes:create-floating',
   setSelectedNote: 'library:set-selected',
+  openLibrary: 'library:open',
   saveAttachment: 'attachments:save',
   openExternal: 'open-external',
   closeWindow: 'window:close',
   flushDone: 'window:flush-done',
   notesChanged: 'notes:changed',
   floatingChanged: 'floating:changed',
-  noteRemoved: 'note:removed',
   flushRequest: 'window:flush-request',
   librarySelectNote: 'library:select-note'
 } as const
