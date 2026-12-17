@@ -1,11 +1,14 @@
 import { LibraryWindow } from './components/LibraryWindow'
+import { NoteWindow } from './components/NoteWindow'
 import { ToastProvider } from './ui/Toast'
 
-/** Main loads the library window with no query string. */
+/**
+ * Main picks the surface through the query string: a floating note window is
+ * loaded with ?window=note&id=<id>, the library window with no query.
+ */
 export function App(): React.JSX.Element {
-  return (
-    <ToastProvider>
-      <LibraryWindow />
-    </ToastProvider>
-  )
+  const params = new URLSearchParams(window.location.search)
+  const isNote = params.get('window') === 'note'
+  const noteId = params.get('id') ?? ''
+  return <ToastProvider>{isNote ? <NoteWindow noteId={noteId} /> : <LibraryWindow />}</ToastProvider>
 }
