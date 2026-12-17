@@ -47,6 +47,15 @@ const DEFAULT_SETTINGS: AppSettings = {
 const NOTE_COLOR_SET = new Set<string>(NOTE_COLORS)
 const NOTE_OUTLINE_SET = new Set<string>(NOTE_OUTLINES)
 
+/**
+ * Renames note tones written by older builds. "honey" was the warm default
+ * tone before the palette moved to the muted blue-grey "mist"; accepting it on
+ * load keeps existing notebooks working without a manual edit.
+ */
+function migrateLegacyColor(value: unknown): unknown {
+  return value === 'honey' ? 'mist' : value
+}
+
 function isNoteColor(value: unknown): value is NoteColor {
   return typeof value === 'string' && NOTE_COLOR_SET.has(value)
 }
@@ -101,13 +110,14 @@ function parsePersistedState(text: string): PersistedState {
       throw new Error(`Note ${index} is invalid.`)
     }
     const note = item as Partial<Note>
+    const color = migrateLegacyColor(note.color)
     if (
       typeof note.id !== 'string' ||
       !note.id ||
       ids.has(note.id) ||
       typeof note.title !== 'string' ||
       typeof note.content !== 'string' ||
-      !isNoteColor(note.color) ||
+      !isNoteColor(color) ||
       !isNoteOutline(note.outline) ||
       typeof note.pinned !== 'boolean' ||
       !isIsoDate(note.createdAt) ||
@@ -121,7 +131,7 @@ function parsePersistedState(text: string): PersistedState {
       title: clampTitle(note.title),
       content: note.content,
       plainText: typeof note.plainText === 'string' ? clampPlainText(note.plainText) : '',
-      color: note.color,
+      color,
       outline: note.outline,
       pinned: note.pinned,
       createdAt: note.createdAt,
@@ -144,7 +154,7 @@ function welcomeNote(now: string, id: string): Note {
   const content = [
     '<h2>Welcome to your nook</h2>',
     '<p>This is a quiet, local place for the things you want to keep. Everything here stays on this PC, and it saves itself as you write.</p>',
-    '<p><mark data-color="#f4c37a" style="background-color: rgba(244, 195, 122, 0.28)">Highlight a thought</mark>, give words a warm <span style="color: #f4c37a">colour</span>, or let a phrase wear an <span data-outline="true">outline</span>.</p>',
+    '<p><mark data-color="#8ea7bf" style="background-color: rgba(142, 167, 191, 0.32)">Highlight a thought</mark>, give words a quiet <span style="color: #8ea7bf">colour</span>, or let a phrase wear an <span data-outline="true">outline</span>.</p>',
     '<h2>Little things to try</h2>',
     '<ul>',
     '<li>Drag a note card out of the Hearth window to let it float on your desktop.</li>',
@@ -158,7 +168,7 @@ function welcomeNote(now: string, id: string): Note {
   const plainText = [
     'Welcome to your nook',
     'This is a quiet, local place for the things you want to keep. Everything here stays on this PC, and it saves itself as you write.',
-    'Highlight a thought, give words a warm colour, or let a phrase wear an outline.',
+    'Highlight a thought, give words a quiet colour, or let a phrase wear an outline.',
     'Little things to try',
     'Drag a note card out of the Hearth window to let it float on your desktop.',
     'Close the main window: Hearth waits in the system tray, and floating notes stay open.',
@@ -172,7 +182,7 @@ function welcomeNote(now: string, id: string): Note {
     title: 'Welcome to your nook',
     content,
     plainText,
-    color: 'honey',
+    color: 'mist',
     outline: 'soft',
     pinned: true,
     createdAt: now,

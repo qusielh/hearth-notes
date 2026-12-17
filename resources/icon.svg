@@ -1,26 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3b2b21"/>
-      <stop offset="0.55" stop-color="#241912"/>
-      <stop offset="1" stop-color="#160f0b"/>
+      <stop offset="0" stop-color="#2a3440"/>
+      <stop offset="0.55" stop-color="#1a2129"/>
+      <stop offset="1" stop-color="#10151b"/>
     </linearGradient>
     <radialGradient id="glow" cx="50%" cy="42%" r="55%">
-      <stop offset="0" stop-color="#f6c57e" stop-opacity="0.38"/>
-      <stop offset="0.6" stop-color="#f6c57e" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#f6c57e" stop-opacity="0"/>
+      <stop offset="0" stop-color="#8ea7bf" stop-opacity="0.34"/>
+      <stop offset="0.6" stop-color="#8ea7bf" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#8ea7bf" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="mug" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f8d79f"/>
-      <stop offset="1" stop-color="#c8874a"/>
+      <stop offset="0" stop-color="#b6c8da"/>
+      <stop offset="1" stop-color="#6d87a0"/>
     </linearGradient>
     <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe9c4"/>
-      <stop offset="1" stop-color="#e3ae6e"/>
+      <stop offset="0" stop-color="#d7e3ee"/>
+      <stop offset="1" stop-color="#93adc5"/>
     </linearGradient>
     <linearGradient id="handle" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#efbd7d"/>
-      <stop offset="1" stop-color="#bf7d43"/>
+      <stop offset="0" stop-color="#a9bfd3"/>
+      <stop offset="1" stop-color="#67819a"/>
     </linearGradient>
     <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="10"/>
@@ -29,27 +29,27 @@
 
   <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg)"/>
   <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#glow)"/>
-  <rect x="27" y="27" width="458" height="458" rx="109" fill="none" stroke="#f7e2c4" stroke-opacity="0.16" stroke-width="6"/>
+  <rect x="27" y="27" width="458" height="458" rx="109" fill="none" stroke="#dbe7f3" stroke-opacity="0.16" stroke-width="6"/>
 
   <!-- saucer shadow -->
-  <ellipse cx="255" cy="411" rx="148" ry="26" fill="#0d0805" opacity="0.55" filter="url(#soft)"/>
+  <ellipse cx="255" cy="411" rx="148" ry="26" fill="#05080c" opacity="0.55" filter="url(#soft)"/>
 
   <!-- steam -->
-  <path d="M214 186 C194 158 232 140 214 108 C206 94 206 86 212 76" fill="none" stroke="#f8dfb9" stroke-width="15" stroke-linecap="round" opacity="0.82"/>
-  <path d="M286 186 C266 158 304 140 286 108 C278 94 278 86 284 76" fill="none" stroke="#f8dfb9" stroke-width="15" stroke-linecap="round" opacity="0.82"/>
+  <path d="M214 186 C194 158 232 140 214 108 C206 94 206 86 212 76" fill="none" stroke="#cfdce8" stroke-width="15" stroke-linecap="round" opacity="0.82"/>
+  <path d="M286 186 C266 158 304 140 286 108 C278 94 278 86 284 76" fill="none" stroke="#cfdce8" stroke-width="15" stroke-linecap="round" opacity="0.82"/>
 
   <!-- handle sits behind the mug body -->
   <path d="M344 262 H362 C408 262 432 288 432 318 C432 350 407 374 362 374 H338" fill="none" stroke="url(#handle)" stroke-width="28" stroke-linecap="round"/>
 
   <!-- mug body -->
   <path d="M152 232 H348 V318 C348 372 307 410 250 410 C193 410 152 372 152 318 Z" fill="url(#mug)"/>
-  <path d="M174 280 V318 C174 354 200 382 236 390" fill="none" stroke="#fff1d6" stroke-width="12" stroke-linecap="round" opacity="0.34"/>
+  <path d="M174 280 V318 C174 354 200 382 236 390" fill="none" stroke="#e3ecf4" stroke-width="12" stroke-linecap="round" opacity="0.34"/>
 
   <!-- rim and coffee -->
   <ellipse cx="250" cy="232" rx="98" ry="25" fill="url(#rim)"/>
-  <ellipse cx="250" cy="235" rx="78" ry="15" fill="#4a2c1a"/>
-  <path d="M250 243 C236 234 232 224 240 219 C246 215 250 219 250 224 C250 219 254 215 260 219 C268 224 264 234 250 243 Z" fill="#f4d5a4" opacity="0.92"/>
+  <ellipse cx="250" cy="235" rx="78" ry="15" fill="#1c2836"/>
+  <path d="M250 243 C236 234 232 224 240 219 C246 215 250 219 250 224 C250 219 254 215 260 219 C268 224 264 234 250 243 Z" fill="#c3d3e2" opacity="0.92"/>
 
   <!-- little sparkle -->
-  <path d="M388 148 C390 162 396 168 410 170 C396 172 390 178 388 192 C386 178 380 172 366 170 C380 168 386 162 388 148 Z" fill="#f9d79f" opacity="0.9"/>
+  <path d="M388 148 C390 162 396 168 410 170 C396 172 390 178 388 192 C386 178 380 172 366 170 C380 168 386 162 388 148 Z" fill="#cfdce8" opacity="0.9"/>
 </svg>

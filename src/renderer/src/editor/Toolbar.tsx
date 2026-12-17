@@ -41,7 +41,7 @@ interface ToolbarProps {
 }
 
 const TEXT_COLORS = [
-  { name: 'Honey', value: '#f4c37a' },
+  { name: 'Mist', value: '#8ea7bf' },
   { name: 'Rose', value: '#f0a3ad' },
   { name: 'Sage', value: '#a9d3ae' },
   { name: 'Sky', value: '#9cc7ea' },
@@ -51,7 +51,7 @@ const TEXT_COLORS = [
 ] as const
 
 const HIGHLIGHTS = [
-  { name: 'Honey', value: 'rgba(244, 195, 122, 0.34)' },
+  { name: 'Mist', value: 'rgba(142, 167, 191, 0.34)' },
   { name: 'Rose', value: 'rgba(240, 163, 173, 0.32)' },
   { name: 'Sage', value: 'rgba(169, 211, 174, 0.3)' },
   { name: 'Sky', value: 'rgba(156, 199, 234, 0.3)' },

@@ -62,7 +62,7 @@ img {
 }
 
 ::selection {
-  background: rgba(231, 174, 108, 0.32);
+  background: rgba(127, 151, 176, 0.32);
 }
 
 :focus-visible {
@@ -80,14 +80,14 @@ img {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(248, 224, 194, 0.16);
+  background: rgba(214, 226, 240, 0.16);
   border-radius: var(--radius-pill);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(248, 224, 194, 0.3);
+  background: rgba(214, 226, 240, 0.3);
   background-clip: padding-box;
   border: 2px solid transparent;
 }
@@ -129,7 +129,7 @@ img {
   padding: 0 16px;
   border-radius: var(--radius-control);
   border: 1px solid var(--line-strong);
-  background: rgba(248, 224, 194, 0.04);
+  background: rgba(214, 226, 240, 0.04);
   color: var(--ink);
   font-weight: 700;
   font-size: 0.9rem;
@@ -142,7 +142,7 @@ img {
 }
 
 .btn:hover:not(:disabled) {
-  background: rgba(248, 224, 194, 0.09);
+  background: rgba(214, 226, 240, 0.09);
   border-color: var(--line-strong);
 }
 
@@ -158,11 +158,11 @@ img {
   background: linear-gradient(180deg, var(--accent-strong), var(--accent));
   color: var(--accent-ink);
   border-color: transparent;
-  box-shadow: 0 6px 18px rgba(231, 174, 108, 0.22);
+  box-shadow: 0 6px 18px rgba(127, 151, 176, 0.22);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ffd9a4, var(--accent-strong));
+  background: linear-gradient(180deg, #b2c5d7, var(--accent-strong));
   border-color: transparent;
 }
 
@@ -172,7 +172,7 @@ img {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(248, 224, 194, 0.07);
+  background: rgba(214, 226, 240, 0.07);
   border-color: transparent;
 }
 
@@ -209,7 +209,7 @@ img {
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: rgba(248, 224, 194, 0.08);
+  background: rgba(214, 226, 240, 0.08);
   color: var(--ink);
 }
 
@@ -220,7 +220,7 @@ img {
 .icon-btn[aria-pressed='true'] {
   background: var(--accent-soft);
   color: var(--accent-strong);
-  border-color: rgba(231, 174, 108, 0.28);
+  border-color: rgba(127, 151, 176, 0.28);
 }
 
 .link-btn {
@@ -242,7 +242,7 @@ img {
   padding: 0 6px;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: rgba(20, 15, 12, 0.5);
+  background: rgba(12, 17, 23, 0.5);
   color: var(--ink-muted);
   font-size: 0.68rem;
   font-weight: 700;
@@ -262,7 +262,7 @@ img {
   padding: 8px;
   border-radius: 16px;
   border: 1px solid var(--line-strong);
-  background: #2a2019;
+  background: #1d2630;
   color: var(--ink);
   box-shadow: var(--shadow-2);
   animation: pop-in 140ms var(--ease);
@@ -311,7 +311,7 @@ img {
 
 .menu-item:hover:not(:disabled),
 .menu-item:focus-visible {
-  background: rgba(248, 224, 194, 0.08);
+  background: rgba(214, 226, 240, 0.08);
 }
 
 .menu-item[aria-checked='true'] {
@@ -382,7 +382,7 @@ dialog.modal {
 }
 
 dialog.modal::backdrop {
-  background: rgba(8, 5, 3, 0.64);
+  background: rgba(5, 8, 12, 0.64);
 }
 
 dialog.modal[open] {
@@ -463,7 +463,7 @@ dialog.modal[open] {
   padding: 0 12px;
   border-radius: 12px;
   border: 1px solid var(--line-strong);
-  background: rgba(20, 15, 12, 0.6);
+  background: rgba(12, 17, 23, 0.6);
   color: var(--ink);
   font-size: 0.92rem;
   transition: border-color var(--dur) var(--ease);
@@ -476,7 +476,7 @@ dialog.modal[open] {
 .text-input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(231, 174, 108, 0.18);
+  box-shadow: 0 0 0 3px rgba(127, 151, 176, 0.18);
 }
 
 .text-input[aria-invalid='true'] {
@@ -524,7 +524,7 @@ dialog.modal[open] {
   padding: 11px 12px 11px 14px;
   border-radius: 16px;
   border: 1px solid var(--line-strong);
-  background: #2d221a;
+  background: #1e2832;
   color: var(--ink);
   box-shadow: var(--shadow-2);
   pointer-events: auto;
@@ -586,7 +586,7 @@ dialog.modal[open] {
 }
 
 .toast-action:hover {
-  background: rgba(248, 224, 194, 0.08);
+  background: rgba(214, 226, 240, 0.08);
 }
 
 .toast-close {
@@ -601,7 +601,7 @@ dialog.modal[open] {
 }
 
 .toast-close:hover {
-  background: rgba(248, 224, 194, 0.08);
+  background: rgba(214, 226, 240, 0.08);
   color: var(--ink);
 }
 
@@ -619,7 +619,7 @@ dialog.modal[open] {
   padding: 32px;
   text-align: center;
   background:
-    radial-gradient(600px 420px at 50% 38%, rgba(231, 174, 108, 0.09), transparent 70%),
+    radial-gradient(600px 420px at 50% 38%, rgba(127, 151, 176, 0.09), transparent 70%),
     var(--bg-0);
 }
 
