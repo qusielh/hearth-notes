@@ -39,7 +39,7 @@ describe('NotesStore', () => {
     expect(summaries).toHaveLength(1)
     expect(summaries[0].title).toBe('Welcome to your nook')
     expect(summaries[0].pinned).toBe(true)
-    expect(summaries[0].color).toBe('honey')
+    expect(summaries[0].color).toBe('mist')
     expect(summaries[0].hasImages).toBe(false)
     expect(existsSync(join(dataDir, 'notes.json'))).toBe(true)
     const raw = JSON.parse(await readFile(join(dataDir, 'notes.json'), 'utf8'))
@@ -128,6 +128,23 @@ describe('NotesStore', () => {
     expect(loaded.color).toBe('sky')
     expect(reopened.getSettings().libraryMaximized).toBe(true)
     expect(reopened.getSettings().lastSelectedNoteId).toBe(note.id)
+  })
+
+  it('loads legacy honey notes as the mist tone', async () => {
+    const store = await freshStore()
+    const welcome = store.listSummaries()[0]
+    store.updateNote(welcome.id, { title: 'Saved before the palette change' })
+    await store.flush()
+    const file = join(dataDir, 'notes.json')
+    const raw = JSON.parse(await readFile(file, 'utf8'))
+    raw.notes[0].color = 'honey'
+    await writeFile(file, JSON.stringify(raw), 'utf8')
+
+    const reopened = new NotesStore(dataDir)
+    await reopened.load()
+    const loaded = reopened.getNote(welcome.id)
+    expect(loaded.title).toBe('Saved before the palette change')
+    expect(loaded.color).toBe('mist')
   })
 
   it('restores the last good backup when notes.json is damaged', async () => {

@@ -11,8 +11,8 @@
 
 .library-root {
   background:
-    radial-gradient(900px 520px at 82% -12%, rgba(231, 174, 108, 0.1), transparent 62%),
-    radial-gradient(760px 520px at -6% 112%, rgba(120, 78, 46, 0.16), transparent 60%),
+    radial-gradient(900px 520px at 82% -12%, rgba(127, 151, 176, 0.1), transparent 62%),
+    radial-gradient(760px 520px at -6% 112%, rgba(70, 90, 112, 0.16), transparent 60%),
     var(--bg-0);
 }
 
@@ -29,7 +29,7 @@
   padding: 0 calc(var(--overlay-reserve) + 4px) 0 18px;
   /* Matches the native title-bar overlay colour passed by main so the
      caption buttons sit on one seamless strip. */
-  background: #171210;
+  background: #11171e;
   border-bottom: 1px solid var(--line);
 }
 
@@ -80,7 +80,7 @@
   padding: 0 8px 0 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(12, 9, 7, 0.55);
+  background: rgba(9, 13, 18, 0.55);
   color: var(--ink-muted);
   transition:
     border-color var(--dur) var(--ease),
@@ -94,7 +94,7 @@
 
 .search-box:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(231, 174, 108, 0.16);
+  box-shadow: 0 0 0 3px rgba(127, 151, 176, 0.16);
   color: var(--accent-strong);
 }
 
@@ -146,7 +146,7 @@
 }
 
 .search-clear:hover {
-  background: rgba(248, 224, 194, 0.09);
+  background: rgba(214, 226, 240, 0.09);
   color: var(--ink);
 }
 
@@ -162,9 +162,9 @@
 
 .new-note-btn .kbd-on-accent,
 .kbd-on-accent {
-  background: rgba(42, 26, 12, 0.14);
-  border-color: rgba(42, 26, 12, 0.2);
-  color: rgba(42, 26, 12, 0.78);
+  background: rgba(13, 20, 28, 0.14);
+  border-color: rgba(13, 20, 28, 0.2);
+  color: rgba(13, 20, 28, 0.78);
 }
 
 /* ------------------------------------------------------------------ */
@@ -177,8 +177,8 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px 8px 18px;
-  background: rgba(231, 174, 108, 0.11);
-  border-bottom: 1px solid rgba(231, 174, 108, 0.24);
+  background: rgba(127, 151, 176, 0.11);
+  border-bottom: 1px solid rgba(127, 151, 176, 0.24);
   color: var(--ink-soft);
   font-size: 0.84rem;
   font-weight: 600;
@@ -223,7 +223,7 @@
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--line);
-  background: rgba(22, 16, 12, 0.58);
+  background: rgba(16, 22, 29, 0.58);
 }
 
 .shelf-controls {
@@ -237,7 +237,7 @@
   padding: 3px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(12, 9, 7, 0.5);
+  background: rgba(9, 13, 18, 0.5);
 }
 
 .filter-chip {
@@ -259,7 +259,7 @@
 
 .filter-chip:hover {
   color: var(--ink);
-  background: rgba(248, 224, 194, 0.06);
+  background: rgba(214, 226, 240, 0.06);
 }
 
 .filter-chip.is-active {
@@ -275,14 +275,14 @@
   height: 18px;
   padding: 0 5px;
   border-radius: var(--radius-pill);
-  background: rgba(248, 224, 194, 0.08);
+  background: rgba(214, 226, 240, 0.08);
   font-size: 0.68rem;
   font-weight: 800;
   color: inherit;
 }
 
 .filter-chip.is-active .chip-count {
-  background: rgba(231, 174, 108, 0.22);
+  background: rgba(127, 151, 176, 0.22);
 }
 
 .shelf-scroll {
@@ -369,7 +369,7 @@
     opacity var(--dur) var(--ease);
   box-shadow:
     0 12px 24px -18px var(--tone-shadow),
-    inset 0 1px 0 rgba(255, 244, 226, 0.04);
+    inset 0 1px 0 rgba(228, 238, 248, 0.04);
 }
 
 .note-card.outlined {
@@ -383,7 +383,7 @@
   border-color: var(--tone-line-strong);
   box-shadow:
     0 16px 28px -18px var(--tone-shadow),
-    inset 0 1px 0 rgba(255, 244, 226, 0.06);
+    inset 0 1px 0 rgba(228, 238, 248, 0.06);
 }
 
 .note-card.is-selected {
@@ -520,7 +520,7 @@
   height: 28px;
   border-radius: 9px;
   color: var(--ink-soft);
-  background: rgba(16, 11, 8, 0.34);
+  background: rgba(11, 16, 22, 0.34);
   opacity: 0;
   transition:
     opacity var(--dur) var(--ease),
@@ -611,7 +611,7 @@
   padding: 32px 32px 28px;
   border-radius: 24px;
   border: 1px solid var(--line);
-  background: rgba(248, 224, 194, 0.025);
+  background: rgba(214, 226, 240, 0.025);
   text-align: center;
   box-shadow: 0 24px 48px -34px rgba(0, 0, 0, 0.6);
 }
@@ -666,7 +666,7 @@
   border-color: var(--tone-line);
   background:
     radial-gradient(120% 90% at 50% 0%, var(--tone-glow), transparent 62%),
-    rgba(24, 17, 13, 0.62);
+    rgba(17, 24, 31, 0.62);
 }
 
 .floating-placeholder .placeholder-icon {
@@ -702,8 +702,8 @@
   max-width: calc(100vw - 32px);
   padding: 9px 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(244, 195, 122, 0.4);
-  background: #35261b;
+  border: 1px solid rgba(142, 167, 191, 0.4);
+  background: #1c2732;
   color: var(--ink);
   font-size: 0.84rem;
   font-weight: 800;
@@ -725,7 +725,7 @@
   color: var(--accent-ink);
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.45),
-    0 0 0 4px rgba(231, 174, 108, 0.18);
+    0 0 0 4px rgba(127, 151, 176, 0.18);
 }
 
 .drag-hint.is-outside svg {

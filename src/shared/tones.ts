@@ -10,11 +10,11 @@ export interface ToneMeta {
 }
 
 export const TONE_META: Record<NoteColor, ToneMeta> = {
-  honey: {
-    label: 'Honey',
-    overlay: '#1d1610',
-    window: '#17110d',
-    description: 'Amber lamp light'
+  mist: {
+    label: 'Mist',
+    overlay: '#131a21',
+    window: '#0f141a',
+    description: 'Quiet blue-grey calm'
   },
   rose: {
     label: 'Rosewood',
@@ -68,7 +68,7 @@ export interface OutlineMeta {
 export const OUTLINE_META: Record<NoteOutline, OutlineMeta> = {
   soft: {
     label: 'Soft',
-    description: 'A single warm border'
+    description: 'A single quiet border'
   },
   stitched: {
     label: 'Stitched',

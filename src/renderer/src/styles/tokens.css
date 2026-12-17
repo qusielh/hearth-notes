@@ -1,27 +1,27 @@
 /*
  * Hearth design tokens. The dark theme is fixed for v0.1.0; every surface reads
  * from these variables so the cards, editor well, popovers, and floating windows
- * stay in one warm family.
+ * stay in one muted, cool slate family.
  */
 :root {
   color-scheme: dark;
 
-  --bg-0: #140f0c;
-  --bg-1: #1b1410;
-  --bg-2: #241b15;
-  --bg-3: #2f231b;
+  --bg-0: #0f1318;
+  --bg-1: #151b22;
+  --bg-2: #1c242d;
+  --bg-3: #26313d;
 
-  --ink: #f5eadf;
-  --ink-soft: #c9b8a9;
-  --ink-muted: #958273;
+  --ink: #e9eef4;
+  --ink-soft: #bfcbd7;
+  --ink-muted: #8797a8;
 
-  --line: rgba(248, 224, 194, 0.12);
-  --line-strong: rgba(248, 224, 194, 0.22);
+  --line: rgba(214, 226, 240, 0.12);
+  --line-strong: rgba(214, 226, 240, 0.22);
 
-  --accent: #e7ae6c;
-  --accent-strong: #f6c98a;
-  --accent-soft: rgba(231, 174, 108, 0.16);
-  --accent-ink: #2a1a0c;
+  --accent: #7f97b0;
+  --accent-strong: #a3b9cf;
+  --accent-soft: rgba(127, 151, 176, 0.16);
+  --accent-ink: #0d141c;
 
   --danger: #e58b7f;
   --danger-strong: #f3a59a;
@@ -37,8 +37,8 @@
   --radius-well: 26px;
   --radius-pill: 999px;
 
-  --shadow-1: 0 10px 26px rgba(8, 5, 3, 0.35);
-  --shadow-2: 0 18px 48px rgba(8, 5, 3, 0.52);
+  --shadow-1: 0 10px 26px rgba(3, 6, 10, 0.4);
+  --shadow-2: 0 18px 48px rgba(3, 6, 10, 0.56);
 
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --dur: 160ms;
@@ -49,17 +49,17 @@
   --overlay-reserve: 146px;
 
   /* Defaults until a tone supplies its own; overridden by [data-tone]. */
-  --tone-accent: #f4c37a;
-  --tone-card-a: #2e2218;
-  --tone-card-b: #20170f;
-  --tone-well-a: #251c14;
-  --tone-well-b: #1a130e;
-  --tone-line: rgba(244, 195, 122, 0.26);
-  --tone-line-strong: rgba(244, 195, 122, 0.52);
-  --tone-glow: rgba(244, 195, 122, 0.14);
-  --tone-window: #17110d;
-  --tone-overlay: #1d1610;
-  --tone-shadow: rgba(6, 4, 2, 0.45);
+  --tone-accent: #8ea7bf;
+  --tone-card-a: #1e2731;
+  --tone-card-b: #141a21;
+  --tone-well-a: #1b232c;
+  --tone-well-b: #11161c;
+  --tone-line: rgba(142, 167, 191, 0.26);
+  --tone-line-strong: rgba(142, 167, 191, 0.52);
+  --tone-glow: rgba(142, 167, 191, 0.14);
+  --tone-window: #0f141a;
+  --tone-overlay: #131a21;
+  --tone-shadow: rgba(3, 6, 10, 0.46);
 }
 
 /*
@@ -67,18 +67,18 @@
  * gradient, an editor-well gradient, an accent for markers and dots, a border
  * family, a native-window base colour, and a tinted shadow.
  */
-[data-tone='honey'] {
-  --tone-accent: #f4c37a;
-  --tone-card-a: #2e2218;
-  --tone-card-b: #20170f;
-  --tone-well-a: #261d14;
-  --tone-well-b: #1a130e;
-  --tone-line: rgba(244, 195, 122, 0.26);
-  --tone-line-strong: rgba(244, 195, 122, 0.52);
-  --tone-glow: rgba(244, 195, 122, 0.14);
-  --tone-window: #17110d;
-  --tone-overlay: #1d1610;
-  --tone-shadow: rgba(8, 5, 2, 0.46);
+[data-tone='mist'] {
+  --tone-accent: #8ea7bf;
+  --tone-card-a: #1e2731;
+  --tone-card-b: #141a21;
+  --tone-well-a: #1c2530;
+  --tone-well-b: #11161c;
+  --tone-line: rgba(142, 167, 191, 0.26);
+  --tone-line-strong: rgba(142, 167, 191, 0.52);
+  --tone-glow: rgba(142, 167, 191, 0.14);
+  --tone-window: #0f141a;
+  --tone-overlay: #131a21;
+  --tone-shadow: rgba(3, 6, 10, 0.46);
 }
 
 [data-tone='rose'] {

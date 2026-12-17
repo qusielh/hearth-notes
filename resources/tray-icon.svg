@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Dark keyline keeps the tray glyph readable on light and dark taskbars. -->
-  <g fill="none" stroke="#24160e" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#11171e" stroke-linecap="round" stroke-linejoin="round">
     <path d="M20 22 C16 18 24 15 20 9" stroke-width="7"/>
     <path d="M32 22 C28 18 36 15 32 9" stroke-width="7"/>
     <path d="M46 29 H50 C55 29 58 33 58 37 C58 42 55 45 50 45 H45" stroke-width="9"/>
     <path d="M14 25 H46 V42 C46 50 40 56 30 56 C20 56 14 50 14 42 Z" stroke-width="5"/>
   </g>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M20 22 C16 18 24 15 20 9" stroke="#f6d5a2" stroke-width="3.2"/>
-    <path d="M32 22 C28 18 36 15 32 9" stroke="#f6d5a2" stroke-width="3.2"/>
-    <path d="M46 29 H50 C55 29 58 33 58 37 C58 42 55 45 50 45 H45" stroke="#e1ac6c" stroke-width="4.2"/>
+    <path d="M20 22 C16 18 24 15 20 9" stroke="#cfdce8" stroke-width="3.2"/>
+    <path d="M32 22 C28 18 36 15 32 9" stroke="#cfdce8" stroke-width="3.2"/>
+    <path d="M46 29 H50 C55 29 58 33 58 37 C58 42 55 45 50 45 H45" stroke="#8ea7bf" stroke-width="4.2"/>
   </g>
-  <path d="M14 25 H46 V42 C46 50 40 56 30 56 C20 56 14 50 14 42 Z" fill="#f3c783"/>
-  <path d="M17 28 H43 V42 C43 48 38 52 30 52 C22 52 17 48 17 42 Z" fill="#f7d9a8"/>
-  <ellipse cx="30" cy="28" rx="14.5" ry="4.4" fill="#fbe4bc"/>
-  <ellipse cx="30" cy="29" rx="10.5" ry="2.5" fill="#4a2c1a"/>
+  <path d="M14 25 H46 V42 C46 50 40 56 30 56 C20 56 14 50 14 42 Z" fill="#9bb3c9"/>
+  <path d="M17 28 H43 V42 C43 48 38 52 30 52 C22 52 17 48 17 42 Z" fill="#bccddd"/>
+  <ellipse cx="30" cy="28" rx="14.5" ry="4.4" fill="#d4e0eb"/>
+  <ellipse cx="30" cy="29" rx="10.5" ry="2.5" fill="#1c2836"/>
 </svg>

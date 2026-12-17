@@ -1,5 +1,5 @@
 export const NOTE_COLORS = [
-  'honey',
+  'mist',
   'rose',
   'sage',
   'sky',

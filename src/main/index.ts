@@ -239,8 +239,8 @@ function createLibraryWindow(): BrowserWindow {
     minWidth: LIBRARY_MIN.width,
     minHeight: LIBRARY_MIN.height,
     title: 'Hearth',
-    backgroundColor: '#140f0c',
-    ...windowsTitleBarOptions('#171210', '#f5eadf', 52)
+    backgroundColor: '#0f1318',
+    ...windowsTitleBarOptions('#11171e', '#e9eef4', 52)
   })
   libraryWindow = win
   registerRole(win, { kind: 'library' })
@@ -419,7 +419,7 @@ function applyNoteWindowMeta(note: Note): void {
     try {
       win.setTitleBarOverlay({
         color: TONE_META[note.color].overlay,
-        symbolColor: '#f5eadf',
+        symbolColor: '#e9eef4',
         height: 48
       })
     } catch {
@@ -462,7 +462,7 @@ function createNoteWindow(note: Note, at?: { x: number; y: number }): BrowserWin
     minHeight: NOTE_MIN.height,
     title: `${displayTitle(note.title)} — Hearth`,
     backgroundColor: tone.window,
-    ...windowsTitleBarOptions(tone.overlay, '#f5eadf', 48)
+    ...windowsTitleBarOptions(tone.overlay, '#e9eef4', 48)
   })
 
   noteWindows.set(note.id, win)
