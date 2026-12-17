@@ -4,7 +4,8 @@ import { ToastProvider } from './ui/Toast'
 
 /**
  * Main picks the surface through the query string: a floating note window is
- * loaded with ?window=note&id=<id>, the library window with no query.
+ * loaded with ?window=note&id=<id>; the library is loaded with ?window=library
+ * and any other URL falls back to it as well.
  */
 export function App(): React.JSX.Element {
   const params = new URLSearchParams(window.location.search)
