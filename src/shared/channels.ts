@@ -11,18 +11,15 @@ export const IPC = {
   openNoteWindow: 'notes:open-window',
   focusNoteWindow: 'notes:focus-window',
   returnToLibrary: 'notes:return-to-library',
-  setNoteBounds: 'notes:set-bounds',
   createFloatingNote: 'notes:create-floating',
-  setLibraryBounds: 'library:set-bounds',
+  setSelectedNote: 'library:set-selected',
   saveAttachment: 'attachments:save',
   openExternal: 'open-external',
   closeWindow: 'window:close',
-  minimizeWindow: 'window:minimize',
   flushDone: 'window:flush-done',
   notesChanged: 'notes:changed',
   floatingChanged: 'floating:changed',
   noteRemoved: 'note:removed',
   flushRequest: 'window:flush-request',
-  librarySelectNote: 'library:select-note',
-  libraryCommand: 'library:command'
+  librarySelectNote: 'library:select-note'
 } as const

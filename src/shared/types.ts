@@ -81,8 +81,6 @@ export interface CreateNoteInput {
   plainText?: string
 }
 
-export type LibraryCommand = 'focus-search' | 'new-note'
-
 export type Unsubscribe = () => void
 
 type FlushHandler = () => void | Promise<void>
@@ -106,14 +104,11 @@ export interface HearthApi {
   openExternal(url: string): Promise<void>
   openDataFolder(): Promise<void>
   getAppInfo(): Promise<AppInfo>
-  setNoteBounds(id: string, bounds: WindowBounds): Promise<void>
-  setLibraryBounds(bounds: WindowBounds): Promise<void>
+  setSelectedNote(id: string | null): Promise<void>
   closeWindow(): Promise<void>
-  minimizeWindow(): Promise<void>
   onNotesChanged(callback: (notes: NoteSummary[]) => void): Unsubscribe
   onFloatingChanged(callback: (ids: string[]) => void): Unsubscribe
   onNoteRemoved(callback: () => void): Unsubscribe
   onLibrarySelectNote(callback: (id: string) => void): Unsubscribe
-  onLibraryCommand(callback: (command: LibraryCommand) => void): Unsubscribe
   onFlushRequest(handler: FlushHandler): Unsubscribe
 }
