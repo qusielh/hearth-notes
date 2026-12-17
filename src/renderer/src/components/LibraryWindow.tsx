@@ -762,7 +762,7 @@ export function LibraryWindow(): React.JSX.Element {
               </div>
             </div>
           ) : selectedIsFloating ? (
-            <div className="placeholder-card floating-placeholder" data-tone={selectedSummary?.color ?? 'honey'}>
+            <div className="placeholder-card floating-placeholder" data-tone={selectedSummary?.color ?? 'mist'}>
               <span className="placeholder-icon" aria-hidden="true">
                 <AppWindow size={24} />
               </span>
