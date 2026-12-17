@@ -1081,28 +1081,35 @@ function registerIpcHandlers(): void {
   })
 }
 
-protocol.handle(ATTACHMENT_SCHEME, async (request) => {
-  if (!attachments) {
-    return new Response('Not found', { status: 404 })
-  }
-  const resolved = attachments.resolveUrl(request.url)
-  if (!resolved) {
-    return new Response('Not found', { status: 404 })
-  }
-  try {
-    const bytes = await readFile(resolved.path)
-    return new Response(new Uint8Array(bytes), {
-      status: 200,
-      headers: {
-        'Content-Type': resolved.mime,
-        'Content-Length': String(bytes.byteLength),
-        'Cache-Control': 'no-cache'
-      }
-    })
-  } catch {
-    return new Response('Not found', { status: 404 })
-  }
-})
+/**
+ * Serves attachment files to renderers over the custom scheme. Must run after
+ * app.whenReady(): protocol.handle() reaches into the default session, which
+ * does not exist before the app is ready.
+ */
+function registerAttachmentProtocol(): void {
+  protocol.handle(ATTACHMENT_SCHEME, async (request) => {
+    if (!attachments) {
+      return new Response('Not found', { status: 404 })
+    }
+    const resolved = attachments.resolveUrl(request.url)
+    if (!resolved) {
+      return new Response('Not found', { status: 404 })
+    }
+    try {
+      const bytes = await readFile(resolved.path)
+      return new Response(new Uint8Array(bytes), {
+        status: 200,
+        headers: {
+          'Content-Type': resolved.mime,
+          'Content-Length': String(bytes.byteLength),
+          'Cache-Control': 'no-cache'
+        }
+      })
+    } catch {
+      return new Response('Not found', { status: 404 })
+    }
+  })
+}
 
 // ---------------------------------------------------------------------------
 // Launch flow
@@ -1129,6 +1136,7 @@ async function start(): Promise<void> {
   store = new NotesStore(dataDir)
   await store.load()
   attachments = new AttachmentStore(dataDir)
+  registerAttachmentProtocol()
   void attachments.collectGarbage(store.getAllNotes()).catch(() => undefined)
 
   Menu.setApplicationMenu(null)
