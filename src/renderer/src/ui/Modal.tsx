@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 
 interface ModalProps {
   open: boolean
@@ -6,13 +6,22 @@ interface ModalProps {
   titleId?: string
   children: ReactNode
   className?: string
+  /** Control that should hold focus once the dialog opens. */
+  initialFocusRef?: RefObject<HTMLElement | null>
 }
 
 /**
  * Native <dialog> wrapper: top-layer rendering, Escape handling, focus trapping,
  * and focus restoration all come from the platform instead of a hand-written modal.
  */
-export function Modal({ open, onClose, titleId, children, className = '' }: ModalProps): React.JSX.Element {
+export function Modal({
+  open,
+  onClose,
+  titleId,
+  children,
+  className = '',
+  initialFocusRef
+}: ModalProps): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const fallbackTitleId = useId()
   const labelledBy = titleId ?? fallbackTitleId
@@ -24,10 +33,14 @@ export function Modal({ open, onClose, titleId, children, className = '' }: Moda
     }
     if (open && !dialog.open) {
       dialog.showModal()
+      // React applies autoFocus while the dialog is still closed, where the
+      // browser ignores it, and showModal() then picks the first control in
+      // DOM order. Hand focus to the control the caller explicitly chose.
+      initialFocusRef?.current?.focus()
     } else if (!open && dialog.open) {
       dialog.close()
     }
-  }, [open])
+  }, [open, initialFocusRef])
 
   return (
     <dialog

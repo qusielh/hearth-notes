@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { CircleAlert } from 'lucide-react'
 import { Modal, useModalTitleId } from './Modal'
 
@@ -27,8 +27,15 @@ export function ConfirmDialog({
   onCancel
 }: ConfirmDialogProps): React.JSX.Element {
   const titleId = useModalTitleId()
+  const cancelRef = useRef<HTMLButtonElement>(null)
   return (
-    <Modal open={open} onClose={onCancel} titleId={titleId} className="confirm-dialog">
+    <Modal
+      open={open}
+      onClose={onCancel}
+      titleId={titleId}
+      className="confirm-dialog"
+      initialFocusRef={cancelRef}
+    >
       <h2 className="modal-title" id={titleId}>
         {title}
       </h2>
@@ -40,7 +47,7 @@ export function ConfirmDialog({
         </div>
       ) : null}
       <div className="modal-actions">
-        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy} autoFocus>
+        <button ref={cancelRef} type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy} autoFocus>
           Cancel
         </button>
         <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy}>
