@@ -28,7 +28,8 @@ Newest first. Each entry matches a tag and lists the commits that were promoted.
   - `bfcdb4b` `test(e2e): add Playwright harness and end-to-end specs`
   - `34df856` `docs(renderer): correct the App routing comment`
   - `e9a0b15` `docs: initialize project memory and reconcile the plan`
-  - the release-documentation commit that adds this entry (the final promoted commit).
+  - `29b7998` `docs(release): record v0.1.0 build and verification` (the release-documentation commit that adds this entry)
+  - a follow-up docs commit `docs(release): record release-branch test environment note` (the final promoted commit).
 - **Changes (user-facing):**
   - Native Windows notes app: library window with shelf (All/Pinned filters, search, pinned-first recent order), rich-text editor, About dialog, recovery banner, and empty/placeholder states.
   - Rich text: headings 1-3, bold, italic, underline, strikethrough, inline code, code blocks, bullet/numbered/checklist lists, quote, divider, clear formatting, seven text colours plus default reset, eight translucent highlights plus remove, outline text, validated `http`/`https`/`mailto` links, and image insertion via picker, paste, or drop.
@@ -51,14 +52,14 @@ Newest first. Each entry matches a tag and lists the commits that were promoted.
     - A second instance launched with `--new-note` exited 0; the notebook grew to 2 notes (the new note `rose`), and the first instance opened a visible floating window titled `Untitled note — Hearth` with a non-zero `WM_GETICON`.
     - A third instance launched with `--note=<welcome-id>` exited 0; the first instance then showed `Welcome to your nook — Hearth` alongside `Untitled note — Hearth` (2 visible windows).
     - The first instance was stopped with `Stop-Process -Force`; it was gone afterwards and no stray Hearth or Electron processes remained.
-  - **Release promotion:** the promoted commits were cherry-picked onto `release/0.1.0`, `npm run test:e2e` was run on the release branch, `main` was fast-forwarded, `v0.1.0` was tagged, and `main` plus the tag were pushed. `git diff main dev` was empty after promotion (the two branches carried the same tree).
+  - **Release promotion:** the promoted commits were cherry-picked onto `release/0.1.0`, a confirmation `npm run test:e2e` run was started on the release branch, `main` was fast-forwarded, `v0.1.0` was tagged, and `main` plus the tag were pushed. The confirmation run passed 16 of 19 tests because outside desktop activity on the build machine (a foreground game holding the OS cursor clipped at the screen centre, 960,540–960,540, and competing for window focus) disturbed it; the 3 failures were the heading-formatting test (typed text landed in a new paragraph after an empty `<h2>`), the always-on-top test (the pin rendered as pressed but the native window never reported always-on-top within 10 s), and the drag-out test (the OS cursor could not move from 960,540). The release tree's application code is byte-identical to `34df856`, where all 19 tests passed, and the failures match the documented E2E focus/cursor constraint in `DEVNOTES.md` rather than a code change. `git diff main dev` was empty after promotion (the two branches carried the same tree).
   - **Not verified:** executing `dist/Hearth-Setup-0.1.0.exe`, Start-menu and desktop shortcut identity, the uninstaller, install-directory choice, run-after-finish, visual tray icon, taskbar/Alt-Tab icons, jump-list contents, Windows shutdown, and installation on a clean machine. Visual acceptance of the restyled palette remains with the owner (no self-review screenshots).
 - **Known issues:**
   - Installer is unsigned (`electron-builder` reported no code signing certificate configured), so SmartScreen may warn; local build only, not attached to a GitHub Release.
   - Installer not executed and packaged visual surfaces (tray icon, taskbar/Alt-Tab icons, jump list) not visually inspected; see gaps above.
   - No measured performance baselines; `PLAN.md` section 12 targets are unverified goals.
   - Tray-creation-failure and renderer-crash-recovery gaps are `[inferred]` and unhandled; tracked in `DEVNOTES.md`.
-  - E2E suite requires foreground focus without outside keyboard input.
+  - E2E suite requires foreground focus without outside keyboard input. A confirmation rerun on the release branch on 2026-12-17 was disturbed by a foreground game holding the OS cursor clipped at the screen centre, failing 3 of 19 tests despite the byte-identical code having passed 19/19 at `34df856`; a clean rerun on a free desktop is tracked in `DEVNOTES.md` (see Release promotion above).
 - **Docs updated:** `README.md`, `AGENTS.md`, `docs/INDEX.md`, `docs/STATE.md`, `docs/WORKLOG.md`, `docs/DEVNOTES.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/PLAN.md`, `docs/RELEASES.md`. `docs/DECISIONS.md` was unchanged because no route or architecture decision changed.
 - **Rollback:** revert the promoted commits on `main` in a new commit, cut a higher patch version, and never delete or move the `v0.1.0` tag. The pre-product scaffold baseline is `67c2c5a` on `main`'s history. `dev` remains the cumulative development branch.
 

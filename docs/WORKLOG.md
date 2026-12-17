@@ -2,6 +2,17 @@
 
 Newest first. Append-only. Never rewrite history. One entry per meaningful change.
 
+## 2026-12-17 - Record environment interference on the release-branch test rerun
+
+- **Goal:** Keep the release record accurate after the confirmation `npm run test:e2e` run on `release/0.1.0` was disturbed by outside desktop activity.
+- **Changes:** Documentation only. Recorded in `docs/RELEASES.md`, `docs/DEVNOTES.md`, `docs/STATE.md`, and this entry that the release-branch confirmation run passed 16 of 19 Playwright tests; the three failures (heading text landed in a new paragraph, always-on-top not observed after the pin rendered as pressed, and the drag-out test unable to move the OS cursor) coincided with a foreground game (`Hollow Knight Silksong`, started 22:17) holding the OS cursor clipped at the screen centre at (960,540) and competing for window focus. The release tree's application code is byte-identical to `34df856`, where all 19 passed, so the failures match the documented E2E focus/cursor constraint rather than a code regression. No code changed. The confirmation run's build phase passed typecheck, 28 Vitest tests, and the electron-vite build before the 3 Playwright failures.
+- **Why:** A verification run must not be implied to have passed when it was disturbed; the release record states the result, the observed environment condition, and the attribution evidence. The earlier `docs(release): record v0.1.0 build and verification` entry is superseded on this point by this entry.
+- **Files:** `docs/RELEASES.md`, `docs/WORKLOG.md`, `docs/DEVNOTES.md`, `docs/STATE.md`.
+- **Commits:** this follow-up docs commit on `dev`, cherry-picked onto `release/0.1.0` before fast-forwarding `main` and tagging `v0.1.0`.
+- **Verification:** In the release-branch confirmation run, `npm run test:e2e` passed the typecheck, 28 Vitest tests, electron-vite build, and 16 of 19 Playwright tests. `git diff 34df856 release/0.1.0 --stat` lists documentation files only (no application code). 2026-12-17 source run at `34df856`: 19/19 Playwright tests passed in 1.1 minutes.
+- **Follow-ups:** Re-run the full `npm run test:e2e` on the release tree when the desktop is free of foreground games and outside input to reconfirm 19/19; tracked in `docs/DEVNOTES.md`.
+- **Source:** direct [verified]
+
 ## 2026-12-17 - Build and verify the v0.1.0 Windows installer and release it
 
 - **Goal:** Turn the verified source at `e9a0b15` into a native Windows installer with the Hearth identity, verify the packaged app against an isolated data folder, record the evidence, and promote the selected `dev` commits to `main` as `v0.1.0`.
