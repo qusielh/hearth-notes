@@ -2,7 +2,7 @@
 
 - **Profile:** product
 - **Status:** working
-- **Last verified:** 2026-12-17 @ `34df856`
+- **Last verified:** 2026-12-17 @ `e9a0b15` (packaged build from the same tree)
 - **Audience:** maintainers and agents
 - **Related:** [`INDEX.md`](INDEX.md), [`STATE.md`](STATE.md), [`DECISIONS.md`](DECISIONS.md), [`SECURITY.md`](SECURITY.md)
 
@@ -180,9 +180,11 @@ No measured performance baselines exist yet; `PERFORMANCE.md` is intentionally n
 | Attachment unit tests | Vitest (`tests/attachments.test.ts`, 4 tests) | Save bytes and resolve URL, reject bad MIME/empty/invalid id/traversal URLs, remove a note folder, GC unreferenced files and orphan folders | Renderer image encoding |
 | Library E2E | Playwright Electron (`tests/e2e/library.spec.ts`, 9 tests) | Fresh start/welcome note/sandbox/CSP, About dialog, formatting save to disk and shelf card update, link validation/add with label/edit/remove, pin/filter/search/keyboard shortcuts, tone and outline persistence across relaunch, image WebP storage + rejection + reload, delete confirmation/attachment cleanup/no re-seed, corrupt JSON recovery | Visual appearance, screen readers, non-English locales, 2,000-note scale |
 | Windows E2E | Playwright Electron (`tests/e2e/windows.spec.ts`, 10 tests) | Float/edit/hide to tray/reopen, shelf float + minimize/focus + return via menu, drag-out with real OS cursor outside, `Ctrl+W` flush, `--note=<id>`, `--new-note` + `Ctrl+N`, unknown id fallback, single-instance handoff, delete floating note, failed-save close guard | Packaged installer, jump list, tray menu clicks, Windows shutdown, multi-monitor hot-unplug, high-DPI scaling |
-| Manual / release checks | Human + recorded evidence | Installer build (`npm run dist`), packaged launch with isolated `HEARTH_USER_DATA`, window titles/icons/tray visibility, Start-menu/desktop shortcut, jump list, visual acceptance by the owner | Automatable in the current harness without packaged-app scripting |
+| Manual / release checks | Human + recorded evidence | 2026-12-17 v0.1.0 build from `e9a0b15`: `electron-builder` produced `dist/Hearth-Setup-0.1.0.exe` and `dist/win-unpacked/Hearth.exe`; verified ProductName/ProductVersion/Company metadata, extracted 32×32 cool blue-grey icon, `app.asar` contents (`out/main`, `out/preload`, renderer assets), and extraResources (`icon.png`, `tray.png`, `tray@2x.png`); launched the unpacked app with an isolated `HEARTH_USER_DATA` folder and confirmed seeded pinned `Welcome to your nook` (`mist`), visible `Hearth` window with `WM_GETICON`, close-hides-to-tray with process alive and `trayHintShown: true` persisted, second-instance `--new-note` opening `Untitled note — Hearth` (`rose`), and `--note=<id>` opening `Welcome to your nook — Hearth` alongside it | Executing the installer (Start-menu/desktop shortcuts, install directory, run-after-finish, uninstaller), visual tray icon, taskbar/Alt-Tab icons, jump-list contents, Windows shutdown, clean-machine install, visual acceptance by the owner (not performed for v0.1.0) |
 
 Test commands: `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`. At `34df856` on 2026-12-17, all passed: 28 unit tests and 19 E2E tests. E2E uses a throwaway `HEARTH_USER_DATA` folder per test and `HEARTH_E2E=1`; it never touches the developer's real notebook. Do not use the keyboard in other windows while the suite runs.
+
+Packaged build: on the 2026-12-17 build machine, `npm run dist` passed its `npm run build` phase but electron-builder `26.18.0` timed out downloading Electron from GitHub release assets. The installer was built without changing project files by using the npm-installed Electron (`-c.electronDist=<repo>\node_modules\electron\dist`) and `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`; signing was skipped because no certificate was configured. Evidence and gaps are recorded in `RELEASES.md`.
 
 ## Extension points
 

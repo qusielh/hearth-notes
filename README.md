@@ -11,14 +11,13 @@ Most note apps either live in a browser tab or push your writing into someone el
 ## Status
 
 - **Profile:** `product`
-- **Status:** `working` (verified 2026-12-17 @ `34df856`)
-- **Verified on 2026-12-17 @ `34df856`:**
-  - `npm run typecheck` passed.
-  - `npm test` passed: 28 Vitest unit tests across `tests/shared.test.ts`, `tests/store.test.ts`, and `tests/attachments.test.ts`.
-  - `npm run build` passed: typecheck, unit tests, and the electron-vite production build.
-  - `npm run test:e2e` passed: 19 Playwright Electron tests across `tests/e2e/library.spec.ts` (9) and `tests/e2e/windows.spec.ts` (10) against the built app in `out/`.
-- **In progress at the time this file was written:** building and checking the Windows installer (`npm run dist`, output `dist/Hearth-Setup-0.1.0.exe`) and promoting the `dev` history to `main` as `v0.1.0`. The release commit updates this section with the packaged-build evidence.
-- **Known limits:** the installer is not code-signed, so Windows SmartScreen may warn on first launch; there are no measured performance baselines yet; and the Playwright suite drives real windows, so outside keyboard input during a run can interfere with typing assertions (see `docs/DEVNOTES.md`).
+- **Status:** `working` (verified 2026-12-17 @ `e9a0b15`, with the packaged build from the same tree)
+- **Verified on 2026-12-17:**
+  - Source tests at `34df856`/`e9a0b15`: `npm run typecheck` passed; `npm test` passed 28 Vitest unit tests across `tests/shared.test.ts`, `tests/store.test.ts`, and `tests/attachments.test.ts`; `npm run build` passed typecheck, unit tests, and the electron-vite production build; `npm run test:e2e` passed 19 Playwright Electron tests across `tests/e2e/library.spec.ts` (9) and `tests/e2e/windows.spec.ts` (10) against the built app in `out/`.
+  - Packaged build at `e9a0b15`: electron-builder `26.18.0` produced `dist/Hearth-Setup-0.1.0.exe` (NSIS x64, 128,367,676 bytes, SHA-256 `D736DE40074C6B1C9AE4DA398D1A3539CA6A10A262F1102FA9D4FAA91C230842`; ProductName `Hearth`, ProductVersion `0.1.0`, Company `Qusie`) and `dist/win-unpacked/Hearth.exe` (251,237,376 bytes, SHA-256 `1217B8AFB2450F8845274C471237E3C6AA93BD2FA8518DE6461AF3358967B842`; ProductName `Hearth`, FileDescription `Hearth`, ProductVersion `0.1.0.0`). Both carry the cool blue-grey Hearth icon. `dist/win-unpacked/resources/app.asar` holds `out/main/index.js`, `out/preload/index.js`, and the built renderer assets, with `resources/icon.png`, `tray.png`, and `tray@2x.png` as extraResources.
+  - Packaged launch check: launched `dist/win-unpacked/Hearth.exe` against an isolated `HEARTH_USER_DATA` folder. The library opened as a visible `Hearth` window with a window icon and seeded the pinned `Welcome to your nook` note (`mist`); closing the library kept the process alive with zero visible windows and persisted `trayHintShown: true`; a second launch with `--new-note` exited 0 and the first instance opened a floating `Untitled note — Hearth` (`rose`); a third launch with `--note=<welcome-id>` exited 0 and opened `Welcome to your nook — Hearth` alongside it.
+  - `v0.1.0` is tagged on `main`; the release contents and full evidence are in [`docs/RELEASES.md`](docs/RELEASES.md).
+- **Known limits:** the installer is not code-signed, so Windows SmartScreen may warn on first launch; the built installer has not been executed, so installation, Start-menu/desktop shortcuts, the uninstaller, and the jump list were not visually inspected (the unpacked app from the same build was launched and checked); the installer is kept locally in `dist/` (gitignored) and no GitHub Release asset was uploaded; there are no measured performance baselines yet; and the Playwright suite drives real windows, so outside keyboard input during a run can interfere with typing assertions (see `docs/DEVNOTES.md`).
 
 ## Requirements
 
@@ -36,7 +35,16 @@ npm install
 npm run dist
 ```
 
-`npm run dist` runs the typecheck, unit tests, and production build first, then invokes `electron-builder --win`. The result is `dist/Hearth-Setup-0.1.0.exe` with `appId: com.qusie.hearth`, product name `Hearth`, desktop and Start-menu shortcuts, and the bundled Hearth icon.
+`npm run dist` runs the typecheck, unit tests, and production build first, then invokes `electron-builder --win`. The result is `dist/Hearth-Setup-0.1.0.exe` with `appId: com.qusie.hearth`, product name `Hearth`, desktop and Start-menu shortcuts, and the bundled Hearth icon. The v0.1.0 installer is built locally and is not uploaded to GitHub Releases.
+
+On the machine where v0.1.0 was built, electron-builder could not download Electron from GitHub release assets (the connections timed out), so the build was completed without changing project configuration by pointing it at the npm-installed Electron and a binaries mirror:
+
+```powershell
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = 'https://npmmirror.com/mirrors/electron-builder-binaries/'
+npx electron-builder --win "-c.electronDist=$((Resolve-Path 'node_modules\electron\dist').Path)"
+```
+
+`npm run dist` remains the normal command on a network that can reach GitHub; see [`docs/RELEASES.md`](docs/RELEASES.md) for the v0.1.0 build record.
 
 Run the installer, choose an install folder if desired, and launch **Hearth** from the Start menu, desktop shortcut, or installed `Hearth.exe`. The installer is unsigned, so Windows may show a SmartScreen warning; choose the option to keep and run it only if you trust the build you made or received.
 

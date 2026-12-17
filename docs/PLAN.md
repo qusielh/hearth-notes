@@ -2,11 +2,11 @@
 
 - **Profile:** product
 - **Status:** working
-- **Last verified:** 2026-12-17 @ `34df856`
+- **Last verified:** 2026-12-17 @ `e9a0b15` (packaged build from the same tree)
 - **Audience:** the owner, maintainers, and agents
 - **Related:** [`INDEX.md`](INDEX.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DECISIONS.md`](DECISIONS.md), [`STATE.md`](STATE.md)
 
-This document began as the build contract for Hearth Notes, a native Windows desktop notes application, and records every surface and behaviour so that nothing is left to improvisation. It was reconciled on 2026-12-17 to the implemented behaviour at `34df856`: the palette is now the muted blue-grey "mist" family (ADR-0003), the IPC list matches `src/shared/channels.ts`, UI copy matches the components, and test figures match the verified run. Implementation truth lives in `STATE.md`; rationale lives in `DECISIONS.md`.
+This document began as the build contract for Hearth Notes, a native Windows desktop notes application, and records every surface and behaviour so that nothing is left to improvisation. It was reconciled on 2026-12-17 to the implemented behaviour at `34df856`: the palette is now the muted blue-grey "mist" family (ADR-0003), the IPC list matches `src/shared/channels.ts`, UI copy matches the components, and test figures match the verified run. Section 13 also records the packaged v0.1.0 verification from the same code tree at `e9a0b15`. Implementation truth lives in `STATE.md`; rationale lives in `DECISIONS.md`.
 
 ## 1. Product definition
 
@@ -499,20 +499,20 @@ These are unverified goals, not measurements. No `PERFORMANCE.md` exists and no 
 
 ## 13. Testing and verification plan
 
-Verified on 2026-12-17 at `34df856`:
+Verified on 2026-12-17 at `34df856` (source) and `e9a0b15` (packaged build from the same source tree):
 
 1. **Typecheck:** `npm run typecheck` passed.
 2. **Unit tests (Vitest):** `npm test` passed 28 tests across `tests/shared.test.ts` (12), `tests/store.test.ts` (12), and `tests/attachments.test.ts` (4). They cover URL normalisation/validation and dangerous-scheme blocking, link safety, title clamps, excerpts, sorting, summaries, bounds fitting, launch argument parsing, store CRUD, `updatedAt` rules, tone cycling and legacy `honey` → `mist` migration, persistence across reopen, backup recovery, corrupt-file preservation, no re-seed after deletion, clamping, serialised burst updates, and attachment save/traversal rejection/removal/GC.
 3. **Production build:** `npm run build` passed typecheck, unit tests, and the electron-vite production build.
 4. **Electron end-to-end (Playwright):** `npm run test:e2e` passed 19 tests in 1.1 minutes against the built app in `out/` with an isolated `HEARTH_USER_DATA` folder and `HEARTH_E2E=1`. `tests/e2e/library.spec.ts` (9 tests) covers fresh start/welcome note/sandbox/CSP, About, formatting persistence, link validation/edit/remove, pin/filter/search/shortcuts, tone/outline persistence across relaunch, image WebP storage/rejection/reload, delete with attachment cleanup and no re-seed, and corrupt JSON recovery. `tests/e2e/windows.spec.ts` (10 tests) covers float/edit/hide-to-tray/reopen, shelf float/focus/return, drag-out, `Ctrl+W` flush, `--note=<id>`, `--new-note` + `Ctrl+N`, unknown id fallback, second-instance handoff, deleting a floating note, and the failed-save close guard. Assertions use DOM, persisted JSON, and main-process window state; traces, videos, and screenshots are disabled.
 5. **Drag-out behaviour:** covered by the real Electron E2E test using a synthetic drag plus the real OS cursor moved outside the library window via PowerShell `SetCursorPos`; it passes at `34df856`.
-6. **Packaging:** pending at the time of this document revision. The release procedure is `npm run dist`, confirm `dist/Hearth-Setup-0.1.0.exe`, verify embedded version/product info and icon resources, then launch the packaged app once with an isolated data folder and confirm process/window/tray lifecycle. The result is recorded in `RELEASES.md`.
-7. **Docs sync audit:** README, STATE, WORKLOG, DECISIONS, ARCHITECTURE, RELEASES, DEVNOTES, SECURITY, AGENTS, and this plan must agree with code and verified outputs before the release commit.
+6. **Packaging:** `npm run dist` ran the build then failed inside electron-builder `26.18.0` while downloading Electron from GitHub release assets (connection timeouts on the build machine). The installer was built without changing project config using `npx electron-builder --win "-c.electronDist=<repo>\node_modules\electron\dist"` with `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`; the command exited 0 and signing was skipped because no certificate is configured. Output: `dist/Hearth-Setup-0.1.0.exe` (128,367,676 bytes, SHA-256 `D736DE40074C6B1C9AE4DA398D1A3539CA6A10A262F1102FA9D4FAA91C230842`, ProductName `Hearth`, FileDescription `A cozy, local-first notes app for Windows.`, ProductVersion `0.1.0`, Company `Qusie`) and `dist/win-unpacked/Hearth.exe` (251,237,376 bytes, SHA-256 `1217B8AFB2450F8845274C471237E3C6AA93BD2FA8518DE6461AF3358967B842`, ProductName `Hearth`, FileDescription `Hearth`, ProductVersion `0.1.0.0`, Company `Qusie`). Both carry an extracted 32×32 icon whose centre pixel is R=169 G=188 B=208 A=255. `dist/win-unpacked/resources/app.asar` contains `out/main/index.js`, `out/preload/index.js`, and the built renderer assets; `dist/win-unpacked/resources/resources/` holds `icon.png`, `tray.png`, and `tray@2x.png`. Launching the unpacked app with an isolated `HEARTH_USER_DATA` folder seeded the pinned `Welcome to your nook` note (`mist`), showed a visible `Hearth` window with a non-zero `WM_GETICON`, hid to tray on library close while the process stayed alive (`trayHintShown: true` persisted), opened a floating `Untitled note — Hearth` (`rose`) on a second-instance `--new-note` (exit 0), and opened `Welcome to your nook — Hearth` on `--note=<id>` (exit 0) alongside it. Not verified: executing the installer, Start-menu/desktop shortcuts, uninstaller, jump-list and tray-icon visuals, Windows shutdown, and clean-machine install. The full record is in `RELEASES.md`.
+7. **Docs sync audit:** README, STATE, WORKLOG, DECISIONS, ARCHITECTURE, RELEASES, DEVNOTES, SECURITY, AGENTS, and this plan agree with code and verified outputs; the v0.1.0 release-documentation commit records the result.
 
 ## 14. Delivery artefacts
 
-- Source repository at `C:\Users\Qusie\Desktop\Code Projects\CLI projects\hearth-notes` on `dev`, promoted to `main` for v0.1.0.
-- Windows installer: `dist/Hearth-Setup-0.1.0.exe`.
+- Source repository at `C:\Users\Qusie\Desktop\Code Projects\CLI projects\hearth-notes` on `dev`, promoted to `main` for v0.1.0 (tag `v0.1.0`).
+- Windows installer: `dist/Hearth-Setup-0.1.0.exe` (built locally, unsigned, gitignored, not uploaded to a GitHub Release).
 - Generated icons: `build/icon.ico`, `build/icon.png`, `resources/icon.png`, `resources/tray.png`, `resources/tray@2x.png`.
 - Complete docs set in `docs/`, project rules in `AGENTS.md`, user guide in `README.md`.
 

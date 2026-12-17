@@ -2,7 +2,7 @@
 
 - **Profile:** product
 - **Status:** working
-- **Last verified:** 2026-12-17 @ `34df856`
+- **Last verified:** 2026-12-17 @ `e9a0b15` (packaged build from the same tree)
 - **Audience:** maintainers, agents, and anyone reviewing Hearth before installing it
 - **Related:** [`INDEX.md`](INDEX.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DECISIONS.md`](DECISIONS.md), [`DEVNOTES.md`](DEVNOTES.md)
 
@@ -106,7 +106,8 @@ base-uri 'none'; form-action 'none'
 
 - `package.json` is marked `"private": true`; the GitHub repository is public by the owner's request, and no notebook data lives in the repository.
 - The NSIS installer runs per-user by default (`perMachine: false`), allows changing the install directory, creates desktop and Start-menu shortcuts named `Hearth`, and does not delete app data on uninstall (`deleteAppDataOnUninstall: false`) so notes survive uninstalling.
-- The installer and `Hearth.exe` are unsigned unless a certificate is supplied; see findings.
+- The v0.1.0 installer and `Hearth.exe` are unsigned because no code-signing certificate is configured; electron-builder reported `no code signing certificate configured, signing is skipped` for both. See findings.
+- `v0.1.0` is a git tag on `main`; no GitHub Release or installer asset was published, and the installer remains local in gitignored `dist/`. On the build machine, electron-builder's GitHub download for Electron timed out, so the build used the npm-installed Electron dist (`-c.electronDist`) and the npmmirror binaries mirror via `ELECTRON_BUILDER_BINARIES_MIRROR`; no project file or signing configuration changed.
 
 ## Verification evidence
 
@@ -114,15 +115,16 @@ base-uri 'none'; form-action 'none'
 - `tests/shared.test.ts` passed 12 tests covering URL normalisation/scheme blocking, external-open guard, attachment URL build/parse/traversal rejection, attachment HTML extraction, clamps, sorting, summaries, bounds fitting, and launch argument parsing.
 - `tests/attachments.test.ts` passed 4 tests covering save/resolve inside root, MIME/empty/invalid-id/traversal rejection, folder removal, and GC boundaries.
 - `tests/e2e/windows.spec.ts` passed 10 tests covering failed-save guards (an unwritable notebook keeps the note window open), library/note coordination, launch arguments, single-instance handoff, and deletion destroying the floating window.
+- 2026-12-17 @ `e9a0b15`, packaged build: `dist/win-unpacked/Hearth.exe` was launched against an isolated `HEARTH_USER_DATA` folder. It seeded the pinned `Welcome to your nook` note (`mist`), showed a visible `Hearth` window with a non-zero `WM_GETICON`, hid to tray on library close while the process stayed alive (zero visible windows, `trayHintShown: true` persisted), and handled `--new-note` and `--note=<id>` through single-instance handoff (second and third launches exited 0; floating windows `Untitled note — Hearth` and `Welcome to your nook — Hearth` opened in the first instance). `dist/win-unpacked/resources/app.asar` lists `out/main/index.js`, `out/preload/index.js`, and the built renderer assets; `resources/icon.png`, `tray.png`, and `tray@2x.png` are present as extraResources. The installer and `Hearth.exe` are unsigned, and `dist/Hearth-Setup-0.1.0.exe` itself was not executed, so shortcut, uninstaller, jump-list, tray-icon, and taskbar/Alt-Tab visuals were not exercised in the packaged check.
 - A `security-review` pass was not separately commissioned for v0.1.0; the controls above were verified against source and the automated tests listed. Treat the "Findings and limitations" section as the current review record.
 
 ## Findings and limitations
 
-No known critical or high-severity vulnerabilities were identified in the code at `34df856` through source review and the automated suite. The following limitations are recorded honestly:
+No known critical or high-severity vulnerabilities were identified in the code at `e9a0b15` (the application code is unchanged from `34df856`, where the review and automated suite were run) through source review and the automated suite. The following limitations are recorded honestly:
 
 | Item | Severity | Description | Status / follow-up |
 |---|---|---|---|
-| Unsigned installer and executable | Medium (trust) | Without an Authenticode certificate, Windows SmartScreen can warn; users cannot cryptographically verify the build came from the owner. | Accepted for v0.1.0 local build; code signing tracked in `DEVNOTES.md`. |
+| Unsigned installer and executable | Medium (trust) | Without an Authenticode certificate, Windows SmartScreen can warn; users cannot cryptographically verify the build came from the owner. The v0.1.0 installer and exe were built unsigned (no certificate configured). | Accepted for v0.1.0 local build; code signing tracked in `DEVNOTES.md`. |
 | Plaintext notes on disk | Low (by design) | Anyone with access to the Windows account or a copied `%APPDATA%\Hearth` folder can read notes and images. | By design for a local notebook; no encryption claimed. Users should protect their Windows account and backups. |
 | Tiptap schema as the HTML sanitizer | Low | There is no separate DOMPurify pass; safety relies on Tiptap/ProseMirror parsing the saved HTML against the configured schema and on CSP. The schema is narrow, but a future extension that adds raw HTML or an unsafe attribute could widen the surface if not reviewed. | Keep every new extension's `parseHTML`/`renderHTML` explicit and covered by tests; consider a sanitizer pass if raw HTML nodes are ever added. |
 | `style-src 'unsafe-inline'` in CSP | Low | Required for Tiptap inline colour/highlight styles. It allows inline style attributes, not inline scripts; script execution still requires `'self'`. | Accepted; re-evaluate if Tiptap moves colour marks to CSS classes. |

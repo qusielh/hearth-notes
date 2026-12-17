@@ -2,7 +2,7 @@
 
 - **Profile:** product
 - **Status:** working
-- **Last verified:** 2026-12-17 @ `34df856`
+- **Last verified:** 2026-12-17 @ `e9a0b15` (packaged build from the same tree)
 - **Repository:** <https://github.com/qusielh/hearth-notes> (local checkout `C:\Users\Qusie\Desktop\Code Projects\CLI projects\hearth-notes`)
 - **Audience:** the owner, maintainers, and AI agents working on Hearth
 
@@ -56,7 +56,7 @@ Hearth is a native Windows desktop notes app built with Electron, React, TypeScr
 
 ## Current focus
 
-The source at `34df856` is verified by typecheck, 28 unit tests, the production build, and 19 Playwright end-to-end tests. The immediate next actions are to build and verify the Windows installer (`dist/Hearth-Setup-0.1.0.exe`), record the packaged-build evidence in `RELEASES.md`, and promote the selected `dev` commits to `main`, tag `v0.1.0`, and make `main` the default branch while keeping `dev` as development.
+`v0.1.0` shipped on 2026-12-17: the source at `e9a0b15` is verified by typecheck, 28 unit tests, the production build, and 19 Playwright end-to-end tests; the packaged build from the same tree produced `dist/Hearth-Setup-0.1.0.exe` and `dist/win-unpacked/Hearth.exe` (metadata, icon, `app.asar`, and extraResources inspected) and the unpacked app passed a launch check covering the library window, hide-to-tray, `--new-note`, and `--note=<id>` handoff. The promoted commits were cherry-picked onto `release/0.1.0` cut from `main`, fast-forwarded into `main`, and tagged `v0.1.0`; `main` is the default branch and `dev` stays the development branch. Known gaps (installer not executed, unsigned build, jump-list/tray visuals not inspected, no GitHub Release asset, no performance baselines) and the next actions are listed in `STATE.md`, `RELEASES.md`, and `DEVNOTES.md`.
 
 ## Related
 

@@ -3,8 +3,8 @@
 Project-local instructions for Hearth. Read the global working agreement first, then this file and `docs/INDEX.md`.
 
 - **Profile:** `product`
-- **Status:** `working` (verified 2026-12-17 @ `34df856`)
-- **Last verified:** 2026-12-17 @ `34df856`
+- **Status:** `working` (verified 2026-12-17 @ `e9a0b15`, packaged build from the same tree)
+- **Last verified:** 2026-12-17 @ `e9a0b15`
 - **Audience:** maintainers and AI agents working on Hearth
 - **Related:** `docs/INDEX.md`, `docs/STATE.md`, `docs/ARCHITECTURE.md`
 
@@ -81,7 +81,7 @@ What it must not become:
 
 ## Current focus
 
-At the time of writing, the code at `34df856` is verified and documented. The next actions are to build and verify the Windows installer (`npm run dist`), record the evidence, and promote the selected `dev` commits to `main` and tag `v0.1.0`. See `docs/STATE.md` for live status.
+`v0.1.0` is built, verified, documented, promoted to `main`, and tagged (2026-12-17). The source at `e9a0b15` is verified by typecheck, 28 unit tests, the production build, and 19 Playwright end-to-end tests; the packaged installer and unpacked app from the same tree were inspected and the unpacked app was launch-checked (see `docs/RELEASES.md`). The next actions are the follow-ups in `docs/DEVNOTES.md` (code signing, installer execution and shortcut/jump-list/tray visual checks, tray-failure guard, renderer crash recovery, measured performance baselines) and an optional release workflow if downloadable GitHub Release assets are wanted. See `docs/STATE.md` for live status.
 
 ## Verification
 
