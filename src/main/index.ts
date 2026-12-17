@@ -71,6 +71,7 @@ let libraryRendererReady = false
 let tray: Tray | null = null
 let isQuitting = false
 let quitInProgress = false
+let quitPrepared = false
 let appReady = false
 let pendingSecondArgs: string[] | null = null
 let libraryBoundsTimer: NodeJS.Timeout | null = null
@@ -545,24 +546,51 @@ async function closeNoteWindow(noteId: string): Promise<void> {
   try {
     await flushWebContents(win.webContents)
   } finally {
-    if (!win.isDestroyed()) {
+    if (win.isDestroyed()) {
+      closingNotes.delete(noteId)
+    } else {
       allowClose.add(win)
       win.close()
-    } else {
-      closingNotes.delete(noteId)
+      // close() runs through the renderer's beforeunload guard before it returns.
+      // If a failed save blocked the close, the window survived: drop the one-shot
+      // bypass and the closing flag so a retry after saving can close it later.
+      if (!win.isDestroyed()) {
+        allowClose.delete(win)
+        closingNotes.delete(noteId)
+      }
     }
   }
 }
 
-/** Closes a note window after its data was already saved or deleted by a main-process action. */
-function closeNoteWindowNow(noteId: string): void {
+/**
+ * Closes a note window after its data was already saved or deleted by a
+ * main-process action. Returns false when the renderer's beforeunload guard
+ * refused the close because that window still holds unsaved changes.
+ */
+function closeNoteWindowNow(noteId: string): boolean {
   const win = noteWindows.get(noteId)
   if (!win || win.isDestroyed()) {
-    return
+    return true
   }
   saveNoteBoundsNow(noteId, win)
   allowClose.add(win)
   win.close()
+  if (!win.isDestroyed()) {
+    allowClose.delete(win)
+    closingNotes.delete(noteId)
+    return false
+  }
+  return true
+}
+
+/** Tears down a floating note window without consulting its beforeunload guard. */
+function forceCloseNoteWindow(noteId: string): void {
+  const win = noteWindows.get(noteId)
+  if (!win || win.isDestroyed()) {
+    return
+  }
+  allowClose.add(win)
+  win.destroy()
 }
 
 async function createFloatingNote(): Promise<Note> {
@@ -578,7 +606,14 @@ async function returnNoteToLibrary(noteId: string): Promise<void> {
   if (win && !win.isDestroyed()) {
     saveNoteBoundsNow(noteId, win)
     await flushWebContents(win.webContents)
-    closeNoteWindowNow(noteId)
+    if (!closeNoteWindowNow(noteId)) {
+      // The floating window refused to close because its last save failed. Showing
+      // the library now would leave two places claiming the same note, so report
+      // the failure instead and let the user save or retry in the floating window.
+      throw new Error(
+        'This note could not be saved, so its window is still open. Retry the save there, then bring it back again.'
+      )
+    }
   }
   showLibrary(noteId)
 }
@@ -749,6 +784,7 @@ async function requestQuit(): Promise<void> {
       return
     }
   }
+  quitPrepared = true
   isQuitting = true
   for (const win of windows) {
     if (!win.isDestroyed()) {
@@ -923,7 +959,9 @@ function registerIpcHandlers(): void {
     broadcastNotes()
     if (noteWindows.has(noteId)) {
       // Let the invoking renderer receive its IPC result before its window closes.
-      setTimeout(() => closeNoteWindowNow(noteId), 60)
+      // The note no longer exists, so destroy the window directly: a stale
+      // beforeunload guard must not strand a window for a deleted note.
+      setTimeout(() => forceCloseNoteWindow(noteId), 60)
     }
   })
 
@@ -1125,8 +1163,16 @@ if (!gotLock) {
     // Hearth deliberately stays alive in the tray; Quit Hearth is the exit path.
   })
 
-  app.on('before-quit', () => {
-    isQuitting = true
+  app.on('before-quit', (event) => {
+    if (quitPrepared) {
+      isQuitting = true
+      return
+    }
+    // Every app.quit() path (Windows sign-out, Electron internals, future callers)
+    // must go through the same flush-all-windows flow as the tray's Quit Hearth,
+    // otherwise windows would be destroyed with unsaved edits still debounced.
+    event.preventDefault()
+    void requestQuit()
   })
 
   app.whenReady().then(start).catch((error) => {
