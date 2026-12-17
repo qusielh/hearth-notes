@@ -39,13 +39,13 @@ const api: HearthApi = {
   saveAttachment: (noteId: string, data: ArrayBuffer, mime: string) =>
     invoke<{ url: string }>(IPC.saveAttachment, noteId, data, mime),
   openExternal: (url: string) => invoke<void>(IPC.openExternal, url),
+  openLibrary: () => invoke<void>(IPC.openLibrary),
   openDataFolder: () => invoke<void>(IPC.openDataFolder),
   getAppInfo: () => invoke<AppInfo>(IPC.appInfo),
   setSelectedNote: (id: string | null) => invoke<void>(IPC.setSelectedNote, id),
   closeWindow: () => invoke<void>(IPC.closeWindow),
   onNotesChanged: (callback) => subscribe<[NoteSummary[]]>(IPC.notesChanged, callback),
   onFloatingChanged: (callback) => subscribe<[string[]]>(IPC.floatingChanged, callback),
-  onNoteRemoved: (callback) => subscribe<[]>(IPC.noteRemoved, callback),
   onLibrarySelectNote: (callback) => subscribe<[string]>(IPC.librarySelectNote, callback),
   onFlushRequest: (handler) => {
     const listener = async (): Promise<void> => {

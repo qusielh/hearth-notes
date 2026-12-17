@@ -973,10 +973,18 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.returnToLibrary, async (event, noteId: unknown) => {
     const { role } = requireRole(event)
-    if (role.kind !== 'note' || role.noteId !== noteId || typeof noteId !== 'string') {
+    if (typeof noteId !== 'string' || !store.hasNote(noteId)) {
+      throw new Error('Note not found.')
+    }
+    if (role.kind === 'note' && role.noteId !== noteId) {
       throw new Error('Only the floating note itself can return to the library.')
     }
     await returnNoteToLibrary(noteId)
+  })
+
+  ipcMain.handle(IPC.openLibrary, (event) => {
+    requireRole(event)
+    showLibrary()
   })
 
   ipcMain.handle(IPC.createFloatingNote, async (event) => {

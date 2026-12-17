@@ -102,13 +102,13 @@ export interface HearthApi {
   createFloatingNote(): Promise<void>
   saveAttachment(noteId: string, data: ArrayBuffer, mime: string): Promise<{ url: string }>
   openExternal(url: string): Promise<void>
+  openLibrary(): Promise<void>
   openDataFolder(): Promise<void>
   getAppInfo(): Promise<AppInfo>
   setSelectedNote(id: string | null): Promise<void>
   closeWindow(): Promise<void>
   onNotesChanged(callback: (notes: NoteSummary[]) => void): Unsubscribe
   onFloatingChanged(callback: (ids: string[]) => void): Unsubscribe
-  onNoteRemoved(callback: () => void): Unsubscribe
   onLibrarySelectNote(callback: (id: string) => void): Unsubscribe
   onFlushRequest(handler: FlushHandler): Unsubscribe
 }
