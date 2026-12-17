@@ -212,6 +212,9 @@ export function LibraryWindow(): React.JSX.Element {
       return
     }
     if (!selectedId || selectedIsFloating) {
+      // Drop the editor so returning a floating note always re-reads what that
+      // window saved instead of showing the pre-float document.
+      setLoadedNote(null)
       setNoteLoading(false)
       setNoteError(null)
       return

@@ -72,6 +72,16 @@ function normalizeColor(value: string): string {
   return raw
 }
 
+/**
+ * Tiptap's focus() command waits for the next animation frame. After a popover
+ * or menu option is clicked, focus sits on a control that is about to unmount,
+ * so a keystroke arriving before that frame would land outside the editor.
+ * Focusing the editable synchronously as well keeps the next key in the note.
+ */
+function refocusEditor(editor: Editor): void {
+  editor.view.dom.focus({ preventScroll: true })
+}
+
 interface ToolButtonProps {
   label: string
   title: string
@@ -154,10 +164,42 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
         : 0
 
   const blockActions: MenuAction[] = [
-    { id: 'paragraph', label: 'Paragraph', checked: headingLevel === 0, onSelect: () => editor.chain().focus().setParagraph().run() },
-    { id: 'h1', label: 'Heading 1', checked: headingLevel === 1, onSelect: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
-    { id: 'h2', label: 'Heading 2', checked: headingLevel === 2, onSelect: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-    { id: 'h3', label: 'Heading 3', checked: headingLevel === 3, onSelect: () => editor.chain().focus().toggleHeading({ level: 3 }).run() }
+    {
+      id: 'paragraph',
+      label: 'Paragraph',
+      checked: headingLevel === 0,
+      onSelect: () => {
+        editor.chain().focus().setParagraph().run()
+        refocusEditor(editor)
+      }
+    },
+    {
+      id: 'h1',
+      label: 'Heading 1',
+      checked: headingLevel === 1,
+      onSelect: () => {
+        editor.chain().focus().toggleHeading({ level: 1 }).run()
+        refocusEditor(editor)
+      }
+    },
+    {
+      id: 'h2',
+      label: 'Heading 2',
+      checked: headingLevel === 2,
+      onSelect: () => {
+        editor.chain().focus().toggleHeading({ level: 2 }).run()
+        refocusEditor(editor)
+      }
+    },
+    {
+      id: 'h3',
+      label: 'Heading 3',
+      checked: headingLevel === 3,
+      onSelect: () => {
+        editor.chain().focus().toggleHeading({ level: 3 }).run()
+        refocusEditor(editor)
+      }
+    }
   ]
 
   const textColor = String(editor.getAttributes('textStyle').color ?? '')
@@ -298,6 +340,7 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
                       title={swatch.name}
                       onClick={() => {
                         editor.chain().focus().setColor(swatch.value).run()
+                        refocusEditor(editor)
                         setColorOpen(false)
                       }}
                     >
@@ -312,7 +355,11 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
                 type="button"
                 className="palette-reset"
                 onClick={() => {
-                  editor.chain().focus().unsetColor().run()
+                  // unsetColor() leaves a textStyle mark with color: null behind,
+                  // which would save empty <span> wrappers around later text.
+                  // Colour is the only textStyle attribute here, so drop the mark.
+                  editor.chain().focus().unsetMark('textStyle').run()
+                  refocusEditor(editor)
                   setColorOpen(false)
                 }}
               >
@@ -348,6 +395,7 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
                       title={swatch.name}
                       onClick={() => {
                         editor.chain().focus().unsetHighlight().setHighlight({ color: swatch.value }).run()
+                        refocusEditor(editor)
                         setHighlightOpen(false)
                       }}
                     >
@@ -365,6 +413,7 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
                 className="palette-reset"
                 onClick={() => {
                   editor.chain().focus().unsetHighlight().run()
+                  refocusEditor(editor)
                   setHighlightOpen(false)
                 }}
               >
