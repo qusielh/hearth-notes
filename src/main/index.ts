@@ -38,6 +38,20 @@ const LIBRARY_MIN = { width: 940, height: 620 }
 const LIBRARY_DEFAULT = { width: 1240, height: 800 }
 const NOTE_MIN = { width: 360, height: 460 }
 const NOTE_DEFAULT = { width: 470, height: 640 }
+/** Hidden prewarmed note windows expire after this long if never promoted. */
+const PREWARM_TTL_MS = 15_000
+/** Time the floating window gets to fade out before main closes it on return. */
+const NOTE_EXIT_MS = 140
+/** Fallback reveal if a promoted window's renderer never reports its commit. */
+const NOTE_START_SAFETY_MS = 1500
+/**
+ * Safety ceiling for observing a note window close. The renderer's
+ * beforeunload guard answers within a frame; this only covers a wedged
+ * renderer so a return cannot hang forever.
+ */
+const NOTE_CLOSE_SETTLE_MS = 1500
+/** Marks a hidden, unpromoted prewarm window for test harness filtering. */
+const PREWARM_KEY = '__hearthPrewarm'
 
 app.setName('Hearth')
 if (process.env.HEARTH_USER_DATA) {
@@ -58,9 +72,40 @@ protocol.registerSchemesAsPrivileged([
 
 type WindowRole = { kind: 'library' } | { kind: 'note'; noteId: string }
 
+/**
+ * Automated E2E and performance harnesses set HEARTH_E2E=1 with
+ * HEARTH_TEST_INVISIBLE=1 so windows still render at full rate and keep real
+ * bounds, titles, and visibility state, but are transparent, click-through,
+ * non-focusable, and absent from the taskbar. The owner's desktop is never
+ * covered and no window steals focus. Production launches never set these.
+ */
+const TEST_INVISIBLE = process.env.HEARTH_E2E === '1' && process.env.HEARTH_TEST_INVISIBLE === '1'
+const E2E_CURSOR_KEY = '__hearthE2ECursor'
+
 interface FlushEntry {
   promise: Promise<void>
   finish: () => void
+}
+
+/**
+ * A hidden window that has loaded the note shell without any note content.
+ * Promotion attaches it to noteWindows and delivers the freshly read note, so
+ * edits saved in the library just before floating are always included.
+ */
+interface PrewarmEntry {
+  win: BrowserWindow
+  timer: NodeJS.Timeout
+  /** True once the shell renderer subscribed and invited noteWindowStart. */
+  ready: boolean
+}
+
+/** A promoted prewarm window waiting for its renderer to commit the note. */
+interface NoteStartState {
+  win: BrowserWindow
+  noteId: string
+  note: Note
+  started: boolean
+  showTimer: NodeJS.Timeout
 }
 
 let store: NotesStore
@@ -77,6 +122,8 @@ let pendingSecondArgs: string[] | null = null
 let libraryBoundsTimer: NodeJS.Timeout | null = null
 
 const noteWindows = new Map<string, BrowserWindow>()
+const prewarmedWindows = new Map<string, PrewarmEntry>()
+const noteStarts = new Map<number, NoteStartState>()
 const noteBoundsTimers = new Map<string, NodeJS.Timeout>()
 const windowRoles = new Map<number, WindowRole>()
 const allowClose = new WeakSet<BrowserWindow>()
@@ -141,6 +188,24 @@ function registerRole(win: BrowserWindow, role: WindowRole): void {
   })
 }
 
+/**
+ * Automated runs read a virtual cursor that the test sets in the main process,
+ * so drag-out checks never move the owner's real mouse pointer. Production
+ * always reads the real OS cursor.
+ */
+function currentCursorPoint(): { x: number; y: number } {
+  if (process.env.HEARTH_E2E === '1') {
+    const override = (globalThis as unknown as Record<string, unknown>)[E2E_CURSOR_KEY]
+    if (override && typeof override === 'object') {
+      const { x, y } = override as { x?: unknown; y?: unknown }
+      if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
+        return { x, y }
+      }
+    }
+  }
+  return screen.getCursorScreenPoint()
+}
+
 function requireRole(event: IpcMainInvokeEvent): { win: BrowserWindow; role: WindowRole } {
   const win = BrowserWindow.fromWebContents(event.sender)
   const role = windowRoles.get(event.sender.id)
@@ -151,6 +216,11 @@ function requireRole(event: IpcMainInvokeEvent): { win: BrowserWindow; role: Win
 }
 
 function attachNavigationGuards(win: BrowserWindow): void {
+  if (TEST_INVISIBLE) {
+    // Transparent windows must not intercept real mouse clicks meant for the
+    // windows below them. Playwright drives the page through CDP, which is unaffected.
+    win.setIgnoreMouseEvents(true)
+  }
   win.webContents.setWindowOpenHandler(({ url }) => {
     const result = normalizeLinkUrl(url)
     if (result.ok) {
@@ -192,12 +262,14 @@ function baseWindowOptions() {
   return {
     show: false,
     icon: appIcon,
+    ...(TEST_INVISIBLE ? { opacity: 0, skipTaskbar: true, focusable: false } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      webSecurity: true
+      webSecurity: true,
+      ...(TEST_INVISIBLE ? { backgroundThrottling: false } : {})
     }
   }
 }
@@ -320,8 +392,8 @@ function showTrayHintOnce(): void {
   }
   try {
     new Notification({
-      title: 'Hearth is still here',
-      body: 'Your notes wait in the tray. Floating notes stay open; right-click the tray icon to quit.',
+      title: 'Hearth is running in the tray',
+      body: 'Click the tray icon to reopen the library. Floating notes stay open; right-click the tray icon to quit Hearth.',
       icon: appIcon,
       silent: true
     }).show()
@@ -330,11 +402,18 @@ function showTrayHintOnce(): void {
   }
 }
 
+function cancelAllPrewarms(): void {
+  for (const noteId of [...prewarmedWindows.keys()]) {
+    cancelPrewarmedWindow(noteId)
+  }
+}
+
 function hideLibrary(): void {
   const win = libraryWindow
   if (!win || win.isDestroyed()) {
     return
   }
+  cancelAllPrewarms()
   saveLibraryBoundsNow()
   void flushWebContents(win.webContents)
   win.hide()
@@ -452,6 +531,200 @@ function scheduleNoteBoundsSave(noteId: string, win: BrowserWindow): void {
   )
 }
 
+function wireNoteWindow(win: BrowserWindow, noteId: string): void {
+  const contentsId = win.webContents.id
+
+  win.on('close', (event) => {
+    if (isQuitting || allowClose.has(win)) {
+      return
+    }
+    event.preventDefault()
+    void closeNoteWindow(noteId)
+  })
+
+  win.on('closed', () => {
+    const wasFloating = noteWindows.get(noteId) === win
+    if (wasFloating) {
+      noteWindows.delete(noteId)
+    }
+    const prewarm = prewarmedWindows.get(noteId)
+    if (prewarm?.win === win) {
+      clearTimeout(prewarm.timer)
+      prewarmedWindows.delete(noteId)
+    }
+    const start = noteStarts.get(contentsId)
+    if (start?.win === win) {
+      clearTimeout(start.showTimer)
+      noteStarts.delete(contentsId)
+    }
+    const timer = noteBoundsTimers.get(noteId)
+    if (timer) {
+      clearTimeout(timer)
+      noteBoundsTimers.delete(noteId)
+    }
+    closingNotes.delete(noteId)
+    if (wasFloating) {
+      broadcastFloating()
+    }
+  })
+
+  // Bounds belong to floating windows only; a hidden prewarm has no user
+  // position to save until promotion places it.
+  win.on('move', () => {
+    if (noteWindows.get(noteId) === win) {
+      scheduleNoteBoundsSave(noteId, win)
+    }
+  })
+  win.on('resize', () => {
+    if (noteWindows.get(noteId) === win) {
+      scheduleNoteBoundsSave(noteId, win)
+    }
+  })
+}
+
+function createPrewarmedWindow(note: Note): void {
+  if (isQuitting || noteWindows.has(note.id) || prewarmedWindows.has(note.id)) {
+    return
+  }
+  // Keep at most one hidden prewarm shell so sweeping the pointer across the
+  // shelf never accumulates hidden renderers; the latest hover or drag wins.
+  cancelAllPrewarms()
+  // Hidden and empty until promotion: the library may keep editing this note
+  // meanwhile, and promotion delivers the fresh copy read from the store.
+  const bounds = computeNoteBounds(note)
+  const tone = TONE_META[note.color]
+  const win = new BrowserWindow({
+    ...baseWindowOptions(),
+    ...bounds,
+    minWidth: NOTE_MIN.width,
+    minHeight: NOTE_MIN.height,
+    title: 'Hearth',
+    backgroundColor: tone.window,
+    ...windowsTitleBarOptions(tone.overlay, '#e9eef4', 48)
+  })
+  ;(win as unknown as Record<string, unknown>)[PREWARM_KEY] = true
+  wireNoteWindow(win, note.id)
+  registerRole(win, { kind: 'note', noteId: note.id })
+  attachNavigationGuards(win)
+  const entry: PrewarmEntry = {
+    win,
+    ready: false,
+    timer: setTimeout(() => {
+      if (prewarmedWindows.get(note.id) === entry) {
+        cancelPrewarmedWindow(note.id)
+      }
+    }, PREWARM_TTL_MS)
+  }
+  prewarmedWindows.set(note.id, entry)
+  loadRenderer(win, { window: 'note', id: note.id, prewarm: '1' })
+}
+
+function cancelPrewarmedWindow(noteId: string): void {
+  const entry = prewarmedWindows.get(noteId)
+  if (!entry) {
+    return
+  }
+  prewarmedWindows.delete(noteId)
+  clearTimeout(entry.timer)
+  if (!entry.win.isDestroyed()) {
+    allowClose.add(entry.win)
+    entry.win.destroy()
+  }
+}
+
+function deliverNoteStart(state: NoteStartState): void {
+  if (state.started || state.win.isDestroyed()) {
+    return
+  }
+  state.started = true
+  state.win.webContents.send(IPC.noteWindowStart, state.note)
+}
+
+function revealPromotedNote(contentsId: number): void {
+  const state = noteStarts.get(contentsId)
+  if (!state) {
+    return
+  }
+  noteStarts.delete(contentsId)
+  clearTimeout(state.showTimer)
+  const win = state.win
+  if (win.isDestroyed() || noteWindows.get(state.noteId) !== win) {
+    return
+  }
+  if (win.isMinimized()) {
+    win.restore()
+  }
+  win.show()
+  win.focus()
+}
+
+/**
+ * Renderer readiness for floating note windows. The prewarmed shell calls this
+ * once after subscribing to noteWindowStart (so main knows delivery is safe),
+ * and FloatingNote calls it again after committing the note DOM (so main can
+ * reveal the window with the note already painted).
+ */
+function markNoteWindowReady(event: IpcMainInvokeEvent): void {
+  const { win, role } = requireRole(event)
+  if (role.kind !== 'note') {
+    return
+  }
+  const contentsId = event.sender.id
+  const start = noteStarts.get(contentsId)
+  if (start && start.win === win) {
+    if (!start.started) {
+      deliverNoteStart(start)
+    } else {
+      revealPromotedNote(contentsId)
+    }
+    return
+  }
+  const prewarm = prewarmedWindows.get(role.noteId)
+  if (prewarm && prewarm.win === win) {
+    prewarm.ready = true
+  }
+}
+
+function promotePrewarmedWindow(noteId: string, note: Note, at?: { x: number; y: number }): BrowserWindow | null {
+  const entry = prewarmedWindows.get(noteId)
+  if (!entry) {
+    return null
+  }
+  prewarmedWindows.delete(noteId)
+  clearTimeout(entry.timer)
+  const win = entry.win
+  if (win.isDestroyed()) {
+    return null
+  }
+  delete (win as unknown as Record<string, unknown>)[PREWARM_KEY]
+  noteWindows.set(noteId, win)
+  win.setBounds(computeNoteBounds(note, at))
+  applyNoteWindowMeta(note)
+
+  const contentsId = win.webContents.id
+  const state: NoteStartState = {
+    win,
+    noteId,
+    note,
+    started: false,
+    showTimer: setTimeout(() => {
+      if (noteStarts.get(contentsId) !== state) {
+        return
+      }
+      if (!state.started) {
+        deliverNoteStart(state)
+      }
+      revealPromotedNote(contentsId)
+    }, NOTE_START_SAFETY_MS)
+  }
+  noteStarts.set(contentsId, state)
+  if (entry.ready) {
+    deliverNoteStart(state)
+  }
+  broadcastFloating()
+  return win
+}
+
 function createNoteWindow(note: Note, at?: { x: number; y: number }): BrowserWindow {
   const bounds = computeNoteBounds(note, at)
   const tone = TONE_META[note.color]
@@ -466,6 +739,7 @@ function createNoteWindow(note: Note, at?: { x: number; y: number }): BrowserWin
   })
 
   noteWindows.set(note.id, win)
+  wireNoteWindow(win, note.id)
   registerRole(win, { kind: 'note', noteId: note.id })
   attachNavigationGuards(win)
   win.setAlwaysOnTop(note.alwaysOnTop)
@@ -477,37 +751,12 @@ function createNoteWindow(note: Note, at?: { x: number; y: number }): BrowserWin
     }
   })
 
-  win.on('close', (event) => {
-    if (isQuitting || allowClose.has(win)) {
-      return
-    }
-    event.preventDefault()
-    void closeNoteWindow(note.id)
-  })
-
-  win.on('closed', () => {
-    if (noteWindows.get(note.id) === win) {
-      noteWindows.delete(note.id)
-    }
-    const timer = noteBoundsTimers.get(note.id)
-    if (timer) {
-      clearTimeout(timer)
-      noteBoundsTimers.delete(note.id)
-    }
-    closingNotes.delete(note.id)
-    broadcastFloating()
-  })
-
-  win.on('move', () => scheduleNoteBoundsSave(note.id, win))
-  win.on('resize', () => scheduleNoteBoundsSave(note.id, win))
-
   loadRenderer(win, { window: 'note', id: note.id })
   broadcastFloating()
   return win
 }
 
 async function openNoteWindow(noteId: string, options: { at?: { x: number; y: number } } = {}): Promise<BrowserWindow> {
-  const note = store.getNote(noteId)
   const existing = noteWindows.get(noteId)
   if (existing && !existing.isDestroyed()) {
     if (existing.isMinimized()) {
@@ -516,6 +765,11 @@ async function openNoteWindow(noteId: string, options: { at?: { x: number; y: nu
     existing.show()
     existing.focus()
     return existing
+  }
+  const note = store.getNote(noteId)
+  const promoted = promotePrewarmedWindow(noteId, note, options.at)
+  if (promoted) {
+    return promoted
   }
   return createNoteWindow(note, options.at)
 }
@@ -549,13 +803,11 @@ async function closeNoteWindow(noteId: string): Promise<void> {
     if (win.isDestroyed()) {
       closingNotes.delete(noteId)
     } else {
-      allowClose.add(win)
-      win.close()
-      // close() runs through the renderer's beforeunload guard before it returns.
-      // If a failed save blocked the close, the window survived: drop the one-shot
-      // bypass and the closing flag so a retry after saving can close it later.
-      if (!win.isDestroyed()) {
-        allowClose.delete(win)
+      // A failed save leaves the draft pending, so the renderer's beforeunload
+      // guard refuses this close. Keep the window open and clear the closing
+      // flag so a retry after a successful save can close it later.
+      const closed = await closeNoteWindowAndWait(win)
+      if (!closed) {
         closingNotes.delete(noteId)
       }
     }
@@ -563,24 +815,60 @@ async function closeNoteWindow(noteId: string): Promise<void> {
 }
 
 /**
+ * Closes a note window and reports whether it actually unloaded. Electron runs
+ * the renderer's beforeunload guard after close() returns, so the outcome is
+ * only visible through events: 'will-prevent-unload' means the guard kept the
+ * window open because the draft still has unsaved changes, and 'closed' means
+ * the window is gone. Reading isDestroyed() synchronously after close() always
+ * reports false and would misread every successful close as a refusal.
+ */
+function closeNoteWindowAndWait(win: BrowserWindow): Promise<boolean> {
+  const contents = win.webContents
+  allowClose.add(win)
+  return new Promise<boolean>((resolveClose) => {
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const settle = (closed: boolean): void => {
+      if (settled) {
+        return
+      }
+      settled = true
+      if (timer !== null) {
+        clearTimeout(timer)
+      }
+      win.removeListener('closed', handleClosed)
+      if (!contents.isDestroyed()) {
+        contents.removeListener('will-prevent-unload', handlePreventUnload)
+      }
+      if (!closed) {
+        allowClose.delete(win)
+      }
+      resolveClose(closed)
+    }
+    const handleClosed = (): void => settle(true)
+    const handlePreventUnload = (): void => settle(false)
+    win.once('closed', handleClosed)
+    contents.once('will-prevent-unload', handlePreventUnload)
+    timer = setTimeout(() => settle(win.isDestroyed()), NOTE_CLOSE_SETTLE_MS)
+    win.close()
+    if (win.isDestroyed()) {
+      settle(true)
+    }
+  })
+}
+
+/**
  * Closes a note window after its data was already saved or deleted by a
- * main-process action. Returns false when the renderer's beforeunload guard
+ * main-process action. Resolves false when the renderer's beforeunload guard
  * refused the close because that window still holds unsaved changes.
  */
-function closeNoteWindowNow(noteId: string): boolean {
+async function closeNoteWindowNow(noteId: string): Promise<boolean> {
   const win = noteWindows.get(noteId)
   if (!win || win.isDestroyed()) {
     return true
   }
   saveNoteBoundsNow(noteId, win)
-  allowClose.add(win)
-  win.close()
-  if (!win.isDestroyed()) {
-    allowClose.delete(win)
-    closingNotes.delete(noteId)
-    return false
-  }
-  return true
+  return closeNoteWindowAndWait(win)
 }
 
 /** Tears down a floating note window without consulting its beforeunload guard. */
@@ -606,10 +894,24 @@ async function returnNoteToLibrary(noteId: string): Promise<void> {
   if (win && !win.isDestroyed()) {
     saveNoteBoundsNow(noteId, win)
     await flushWebContents(win.webContents)
-    if (!closeNoteWindowNow(noteId)) {
-      // The floating window refused to close because its last save failed. Showing
-      // the library now would leave two places claiming the same note, so report
-      // the failure instead and let the user save or retry in the floating window.
+    // Let the floating window fade out after its content is saved, then hand
+    // the fresh note to the library before closing so the workspace renders
+    // it immediately instead of going through an opening placeholder.
+    win.webContents.send(IPC.noteClosing)
+    await new Promise<void>((resolveDelay) => setTimeout(resolveDelay, NOTE_EXIT_MS))
+    await flushWebContents(win.webContents)
+    const fresh = win.isDestroyed() ? null : store.hasNote(noteId) ? store.getNote(noteId) : null
+    const library = libraryWindow
+    if (fresh && library && !library.isDestroyed() && !library.webContents.isDestroyed()) {
+      library.webContents.send(IPC.noteReturned, fresh)
+    }
+    if (!(await closeNoteWindowNow(noteId))) {
+      // The floating window refused to close because its last save failed.
+      // Rebroadcast floating state so the library drops the copy handed over
+      // above (the note is still floating) instead of caching it as returned.
+      // Showing the library now would leave two places claiming the same note,
+      // so report the failure and let the user save or retry there.
+      broadcastFloating()
       throw new Error(
         'This note could not be saved, so its window is still open. Retry the save there, then bring it back again.'
       )
@@ -786,6 +1088,7 @@ async function requestQuit(): Promise<void> {
   }
   quitPrepared = true
   isQuitting = true
+  cancelAllPrewarms()
   for (const win of windows) {
     if (!win.isDestroyed()) {
       allowClose.add(win)
@@ -954,6 +1257,7 @@ function registerIpcHandlers(): void {
       throw new Error('This window cannot delete another note.')
     }
     store.deleteNote(noteId)
+    cancelPrewarmedWindow(noteId)
     await store.flush()
     await attachments.removeNote(noteId).catch(() => undefined)
     broadcastNotes()
@@ -973,7 +1277,7 @@ function registerIpcHandlers(): void {
     if (typeof noteId !== 'string' || !store.hasNote(noteId)) {
       throw new Error('Note not found.')
     }
-    const cursor = screen.getCursorScreenPoint()
+    const cursor = currentCursorPoint()
     const win = libraryWindow
     if (!win || win.isDestroyed()) {
       return false
@@ -985,10 +1289,39 @@ function registerIpcHandlers(): void {
       cursor.y >= bounds.y &&
       cursor.y <= bounds.y + bounds.height
     if (inside) {
+      cancelPrewarmedWindow(noteId)
       return false
     }
     await openNoteWindow(noteId, { at: cursor })
     return true
+  })
+
+  ipcMain.handle(IPC.prewarmNoteWindow, (event, noteId: unknown) => {
+    const { role } = requireRole(event)
+    if (role.kind !== 'library') {
+      throw new Error('Open floating windows from the library.')
+    }
+    if (typeof noteId !== 'string' || !store.hasNote(noteId)) {
+      return
+    }
+    if (noteWindows.has(noteId) || prewarmedWindows.has(noteId)) {
+      return
+    }
+    createPrewarmedWindow(store.getNote(noteId))
+  })
+
+  ipcMain.handle(IPC.cancelPrewarmedWindow, (event, noteId: unknown) => {
+    const { role } = requireRole(event)
+    if (role.kind !== 'library') {
+      return
+    }
+    if (typeof noteId === 'string') {
+      cancelPrewarmedWindow(noteId)
+    }
+  })
+
+  ipcMain.handle(IPC.noteWindowReady, (event) => {
+    markNoteWindowReady(event)
   })
 
   ipcMain.handle(IPC.openNoteWindow, async (event, noteId: unknown) => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EditorContent } from '@tiptap/react'
 import {
   AppWindow,
@@ -28,14 +28,19 @@ import { useToast } from '../ui/Toast'
 
 interface NoteWindowProps {
   noteId: string
+  /** True for a hidden prewarm shell; it waits for main to send the fresh note. */
+  prewarmed?: boolean
 }
 
 /**
- * A floating note window. The window is one note: it loads the note by id from
- * the query string, flushes through the shared handshake, and closes itself to
- * nothing when the note is deleted (main force-destroys it after the delete IPC).
+ * A floating note window. The window is one note: a normal window loads the
+ * note by id from the query string; a prewarmed shell instead waits for main's
+ * noteWindowStart, so the note is read only when the window is actually floated
+ * and always reflects saves made in the library moments earlier. Either way the
+ * window flushes through the shared handshake and closes itself to nothing when
+ * the note is deleted (main force-destroys it after the delete IPC).
  */
-export function NoteWindow({ noteId }: NoteWindowProps): React.JSX.Element {
+export function NoteWindow({ noteId, prewarmed = false }: NoteWindowProps): React.JSX.Element {
   const [phase, setPhase] = useState<'loading' | 'error' | 'ready'>('loading')
   const [note, setNote] = useState<Note | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +53,32 @@ export function NoteWindow({ noteId }: NoteWindowProps): React.JSX.Element {
     document.title = 'Hearth'
   }, [phase])
 
+  // Prewarm shell: subscribe first, then tell main delivery is safe. Main
+  // queues the note if promotion happens before this subscription runs.
   useEffect(() => {
+    if (!prewarmed) {
+      return
+    }
+    let active = true
+    const unsubscribe = window.hearth.onNoteWindowStart((loaded) => {
+      if (!active) {
+        return
+      }
+      setNote(loaded)
+      setError(null)
+      setPhase('ready')
+    })
+    void window.hearth.noteWindowReady().catch(() => undefined)
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [prewarmed])
+
+  useEffect(() => {
+    if (prewarmed) {
+      return
+    }
     let cancelled = false
     setPhase('loading')
     setError(null)
@@ -71,7 +101,12 @@ export function NoteWindow({ noteId }: NoteWindowProps): React.JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [noteId, attempt])
+  }, [noteId, attempt, prewarmed])
+
+  if (prewarmed && phase !== 'ready') {
+    // Empty backdrop only: this window is hidden until main promotes it.
+    return <div className="app-root fl-boot" data-window="note" />
+  }
 
   if (phase === 'loading') {
     return (
@@ -143,6 +178,43 @@ function FloatingNote({ note }: { note: Note }): React.JSX.Element {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [returning, setReturning] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const draftRef = useRef(draft)
+  draftRef.current = draft
+
+  // Main reveals a promoted prewarm window only after this commit, so the
+  // first visible frame already shows the note instead of the empty shell.
+  // EditorContent mounts its ProseMirror DOM in componentDidMount, which runs
+  // before a parent layout effect even while the window is hidden.
+  useLayoutEffect(() => {
+    void window.hearth.noteWindowReady().catch(() => undefined)
+  }, [])
+
+  // Main asks this window to fade out before bringing the note back to the
+  // library. A window with unsaved changes stays fully visible so a failed
+  // close is never hidden behind an exit animation.
+  useEffect(() => {
+    let resetTimer: number | null = null
+    const unsubscribe = window.hearth.onNoteClosing(() => {
+      if (draftRef.current.hasPendingChanges()) {
+        return
+      }
+      setClosing(true)
+      if (resetTimer !== null) {
+        window.clearTimeout(resetTimer)
+      }
+      resetTimer = window.setTimeout(() => {
+        resetTimer = null
+        setClosing(false)
+      }, 600)
+    })
+    return () => {
+      unsubscribe()
+      if (resetTimer !== null) {
+        window.clearTimeout(resetTimer)
+      }
+    }
+  }, [])
 
   // Main asks this window to flush before closing or quitting.
   useEffect(
@@ -307,7 +379,11 @@ function FloatingNote({ note }: { note: Note }): React.JSX.Element {
   const outline = OUTLINE_META[draft.outline]
 
   return (
-    <div className="app-root fl-window" data-tone={draft.color} data-outline={draft.outline}>
+    <div
+      className={`app-root fl-window${closing ? ' is-closing' : ''}`}
+      data-tone={draft.color}
+      data-outline={draft.outline}
+    >
       <header className="fl-titlebar drag">
         <div className="fl-titlebar-brand">
           <HearthMark size={22} />

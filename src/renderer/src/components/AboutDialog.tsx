@@ -48,12 +48,14 @@ export function AboutDialog({ open, onClose }: AboutDialogProps): React.JSX.Elem
           <h2 className="modal-title" id={titleId}>
             Hearth
           </h2>
-          <div className="about-version">{info ? `Version ${info.version}` : 'Notes for your nook'}</div>
+          <div className="about-version">
+            {info ? `Version ${info.version}` : error ? 'Version unavailable' : 'Loading version…'}
+          </div>
         </div>
       </div>
       <p className="modal-copy">
-        A quiet, local-first notebook for Windows. Your notes and images stay in one folder on this PC;
-        Hearth has no account, no telemetry, and makes no network calls for your content.
+        A local-first notebook for Windows. Notes and images are stored in one folder on this PC;
+        Hearth has no account, no telemetry, and makes no network calls for note content.
       </p>
       {info ? (
         <div className="about-path">

@@ -1,7 +1,7 @@
 {
   "name": "hearth-notes",
   "version": "0.1.0",
-  "description": "A cozy, local-first notes app for Windows.",
+  "description": "A local-first notes app for Windows.",
   "main": "./out/main/index.js",
   "author": "Qusie",
   "license": "UNLICENSED",

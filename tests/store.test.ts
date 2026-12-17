@@ -37,7 +37,7 @@ describe('NotesStore', () => {
     const store = await freshStore()
     const summaries = store.listSummaries()
     expect(summaries).toHaveLength(1)
-    expect(summaries[0].title).toBe('Welcome to your nook')
+    expect(summaries[0].title).toBe('Welcome to Hearth')
     expect(summaries[0].pinned).toBe(true)
     expect(summaries[0].color).toBe('mist')
     expect(summaries[0].hasImages).toBe(false)

@@ -26,7 +26,7 @@ export function clampContent(html: string): string {
 export function makeExcerpt(plainText: string, maxLength = 150): string {
   const clean = plainText.replace(/\s+/g, ' ').trim()
   if (!clean) {
-    return 'A quiet page, waiting for your first words.'
+    return ''
   }
   if (clean.length <= maxLength) {
     return clean

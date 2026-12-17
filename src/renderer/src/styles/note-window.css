@@ -4,11 +4,43 @@ body[data-window='note'] {
   background: var(--tone-window);
 }
 
+/* The hidden prewarm shell has no tone attribute yet; :root supplies the
+   default --tone-window so the window backdrop is never white. */
+.fl-boot {
+  background: var(--tone-window);
+}
+
 .fl-window {
   background:
     radial-gradient(120% 60% at 15% -10%, var(--tone-glow), transparent 60%),
     var(--tone-window);
   color: var(--ink);
+  animation: fl-window-in 150ms var(--ease);
+}
+
+/* Main waits out NOTE_EXIT_MS after sending noteClosing before closing the
+   window; this 130ms opacity-only fade finishes inside that window. */
+.fl-window.is-closing {
+  pointer-events: none;
+  animation: fl-window-out 130ms ease-in forwards;
+}
+
+@keyframes fl-window-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fl-window-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 /* ------------------------------------------------------------------ */

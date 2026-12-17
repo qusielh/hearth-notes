@@ -11,19 +11,19 @@
 .outlined {
   --outline-radius: 18px;
   border-radius: var(--outline-radius);
-  border: 1.5px solid var(--tone-line);
+  border: 1px solid var(--tone-line);
   background: linear-gradient(160deg, var(--tone-card-a), var(--tone-card-b));
 }
 
 .outlined[data-outline='soft'] {
   border-style: solid;
-  border-width: 1.5px;
+  border-width: 1px;
   border-color: var(--tone-line);
 }
 
 .outlined[data-outline='stitched'] {
   border-style: dashed;
-  border-width: 1.5px;
+  border-width: 1px;
   border-color: var(--tone-line-strong);
 }
 
@@ -36,7 +36,7 @@
 .outlined[data-outline='bare'] {
   border-color: transparent;
   border-style: solid;
-  border-width: 1.5px;
+  border-width: 1px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -49,6 +49,17 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* Opacity-only entrance: no transform or scale, so text stays crisp. */
+  animation: workspace-in 160ms var(--ease);
+}
+
+@keyframes workspace-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .ws-header {
@@ -456,10 +467,6 @@
   background: linear-gradient(160deg, var(--tone-card-a), var(--tone-card-b));
 }
 
-.outline-preview.outlined[data-outline='double'] {
-  border-width: 2.5px;
-}
-
 .appearance-foot {
   display: flex;
   align-items: center;
@@ -518,20 +525,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-}
-
-.ws-well-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 26px 12px;
-  border-top: 1px solid var(--tone-line);
-  color: var(--ink-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 /* ------------------------------------------------------------------ */
@@ -601,12 +594,12 @@
 }
 
 .ws-editor .ProseMirror u {
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 .ws-editor .ProseMirror s {
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: 1px;
   color: var(--ink-muted);
 }
 
@@ -635,12 +628,12 @@
 /* Outlined glyphs: transparent fill plus a stroke that follows the text colour. */
 .ws-editor .ProseMirror span[data-outline='true'] {
   -webkit-text-fill-color: transparent;
-  -webkit-text-stroke-width: 0.75px;
+  -webkit-text-stroke-width: 1px;
   -webkit-text-stroke-color: currentColor;
 }
 
 .ws-editor .ProseMirror span[data-outline='true'] * {
-  -webkit-text-stroke-width: 0.75px;
+  -webkit-text-stroke-width: 1px;
   -webkit-text-stroke-color: currentColor;
 }
 
@@ -749,7 +742,7 @@
   height: 16px;
   margin: 0;
   border-radius: 5px;
-  border: 1.5px solid var(--tone-line-strong);
+  border: 1px solid var(--tone-line-strong);
   background: rgba(5, 8, 12, 0.35);
   cursor: pointer;
   vertical-align: middle;

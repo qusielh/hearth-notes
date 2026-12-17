@@ -10,6 +10,7 @@ import {
   expect,
   moveCursorToDip,
   poll,
+  prewarmWindows,
   readState,
   test,
   waitForLibrary,
@@ -45,16 +46,57 @@ async function floatSelectedNote(app: ElectronApplication, page: Page): Promise<
 /** Calls the native window close, which goes through main's close handlers. */
 async function closeNative(app: ElectronApplication, target: 'library' | 'note'): Promise<void> {
   await app.evaluate(({ BrowserWindow }, kind) => {
-    const win = BrowserWindow.getAllWindows().find((candidate) =>
-      kind === 'library'
+    const win = BrowserWindow.getAllWindows().find((candidate) => {
+      if ((candidate as unknown as Record<string, unknown>).__hearthPrewarm === true) {
+        return false
+      }
+      return kind === 'library'
         ? candidate.webContents.getURL().includes('window=library')
         : candidate.webContents.getURL().includes('window=note')
-    )
+    })
     if (!win) {
       throw new Error(`No ${kind} window to close.`)
     }
     win.close()
   }, target)
+}
+
+/**
+ * Records any loading placeholder the library renders while a floating note is
+ * returned. A successful return hands the fresh note to the library before the
+ * floating window closes, so the workspace must appear without an
+ * "Opening note…" flash or a reload round trip.
+ */
+async function watchReturnPlaceholders(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const scope = window as unknown as {
+      __hearthReturnPlaceholders?: string[]
+      __hearthReturnObserver?: MutationObserver
+    }
+    const seen: string[] = []
+    const record = (): void => {
+      const card = document.querySelector('.placeholder-card[role="status"]')
+      if (card) {
+        seen.push(card.textContent?.replace(/\s+/g, ' ').trim() ?? '')
+      }
+    }
+    record()
+    const observer = new MutationObserver(record)
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    scope.__hearthReturnPlaceholders = seen
+    scope.__hearthReturnObserver = observer
+  })
+}
+
+async function returnPlaceholders(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const scope = window as unknown as {
+      __hearthReturnPlaceholders?: string[]
+      __hearthReturnObserver?: MutationObserver
+    }
+    scope.__hearthReturnObserver?.disconnect()
+    return scope.__hearthReturnPlaceholders ?? []
+  })
 }
 
 /**
@@ -69,8 +111,10 @@ async function pressClosingShortcut(page: Page, shortcut: string): Promise<void>
 /**
  * Synthetic drag session helpers. Chromium cannot be driven through a real
  * OS-level drag from Playwright, so the drag sequence is dispatched with a real
- * DataTransfer while main's detachFromDrag decision is still checked against
- * the real OS cursor position.
+ * DataTransfer while main's detachFromDrag decision is still checked against a
+ * cursor position. Under HEARTH_E2E=1 the harness supplies that position
+ * through a virtual cursor in the main process instead of moving the real OS
+ * pointer (see `currentCursorPoint` in src/main/index.ts).
  */
 async function startDrag(card: Locator): Promise<void> {
   await card.evaluate((element) => {
@@ -269,6 +313,7 @@ test('floats a note, edits it in its own window, hides the library to the tray, 
   await expect(placeholder).toBeVisible()
 
   // Bringing the note back closes the floating window and rebuilds the library editor from disk.
+  await watchReturnPlaceholders(page)
   await placeholder.getByRole('button', { name: 'Bring back to library' }).click()
   await poll(
     async () => windowInfos(app),
@@ -276,6 +321,7 @@ test('floats a note, edits it in its own window, hides the library to the tray, 
     'floating window closed after Bring back to library'
   )
   await expect(page.locator('.workspace .ws-title')).toHaveValue('Evening pages')
+  expect(await returnPlaceholders(page)).toEqual([])
   await expect(page.locator('section.workspace')).toHaveAttribute('data-tone', 'sage')
   await expect(page.locator('.ws-well')).toHaveAttribute('data-outline', 'double')
   const libraryEditor = page.locator('.workspace .ws-editor .ProseMirror')
@@ -317,7 +363,11 @@ test('floats from the shelf card, focuses a minimized note, and returns it from 
 
   // Minimize the floating window, then restore it from the library placeholder.
   await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((candidate) => candidate.webContents.getURL().includes('window=note'))
+    const win = BrowserWindow.getAllWindows().find(
+      (candidate) =>
+        (candidate as unknown as Record<string, unknown>).__hearthPrewarm !== true &&
+        candidate.webContents.getURL().includes('window=note')
+    )
     win?.minimize()
   })
   await poll(
@@ -338,6 +388,7 @@ test('floats from the shelf card, focuses a minimized note, and returns it from 
   await expect(menu.getByRole('menuitem', { name: 'Open Hearth' })).toBeVisible()
   await expect(menu.getByRole('menuitem', { name: 'Bring note back to library' })).toBeVisible()
   await expect(menu.getByRole('menuitem', { name: 'Delete note' })).toBeVisible()
+  await watchReturnPlaceholders(page)
   await menu.getByRole('menuitem', { name: 'Bring note back to library' }).click()
   await poll(
     async () => windowInfos(app),
@@ -345,13 +396,14 @@ test('floats from the shelf card, focuses a minimized note, and returns it from 
     'floating window closed after Bring note back to library'
   )
   await expect(page.locator('.workspace .ws-title')).toHaveValue(WELCOME_TITLE)
+  expect(await returnPlaceholders(page)).toEqual([])
   await expect(card).not.toHaveClass(/is-floating/)
   await expect(card.locator('.card-floating-label')).toHaveCount(0)
   await expect(page.locator('.floating-placeholder')).toHaveCount(0)
   await expect.poll(() => notePage.isClosed()).toBe(true)
 })
 
-test('floats a card only when the drag is released with the OS cursor outside the library', async ({ hearth }) => {
+test('floats a card only when the drag is released with the cursor outside the library', async ({ hearth }) => {
   const { app, first: page } = await launchLibrary(hearth)
   const welcomeId = readState(hearth.dataDir).notes[0].id
   const card = page.locator(`.note-card[data-note-id="${welcomeId}"]`)
@@ -406,35 +458,59 @@ test('floats a card only when the drag is released with the OS cursor outside th
   await expect(hint).not.toHaveClass(/is-outside/)
   await expect(page.locator('.library-root')).toHaveAttribute('data-dragging', 'true')
   await expect(card).toHaveClass(/is-dragging/)
+  // The dragstart prewarms one hidden shell; dropping inside cancels it.
+  const warming = await poll(
+    () => prewarmWindows(app),
+    (wins) => wins.length === 1,
+    'hidden prewarm shell created at dragstart'
+  )
+  expect(warming[0].visible).toBe(false)
   await dispatchOnRoot(page, 'dragover', 180, 240)
   await expect(hint).not.toHaveClass(/is-outside/)
   await dispatchOnRoot(page, 'drop', 180, 240)
   await endDrag(card, 180, 240)
   await expect(hint).toHaveCount(0)
   await expect(page.locator('.library-root')).not.toHaveAttribute('data-dragging', 'true')
+  await poll(
+    () => prewarmWindows(app),
+    (wins) => wins.length === 0,
+    'prewarm shell cancelled after an inside drop'
+  )
   await delay(800)
   expect((await windowInfos(app)).length).toBe(1)
   expect(readState(hearth.dataDir).notes[0].bounds).toBeUndefined()
   await expect(page.locator('.toast')).toHaveCount(0)
   await expect(page.locator('.floating-placeholder')).toHaveCount(0)
 
-  // 2. Dragging with the real OS cursor outside and releasing floats the note.
+  // 2. Dragging with the cursor outside and releasing floats the note.
   await moveCursorToDip(app, outside.x, outside.y)
   const cursor = await cursorPoint(app)
   expect(Math.abs(cursor.x - outside.x)).toBeLessThanOrEqual(3)
   expect(Math.abs(cursor.y - outside.y)).toBeLessThanOrEqual(3)
 
+  // Register before dragstart: creating the hidden prewarm shell emits the
+  // window event, and promotion reuses that same page.
+  const nextWindow = app.waitForEvent('window')
   await startDrag(card)
+  await poll(
+    () => prewarmWindows(app),
+    (wins) => wins.length === 1 && wins[0].visible === false,
+    'hidden prewarm shell created at dragstart outside'
+  )
   await expect(hint).toBeVisible()
   // The pointer dragging past the window edge switches the hint to the release state.
   await dispatchOnRoot(page, 'dragover', viewportWidth + 40, 300)
   await expect(hint).toHaveClass(/is-outside/)
   await expect(hint).toHaveText('Release to float this note')
 
-  const nextWindow = app.waitForEvent('window')
   await endDrag(card, viewportWidth + 40, 300)
   const notePage = await nextWindow
   await waitForNoteWindow(notePage)
+  await poll(
+    () => prewarmWindows(app),
+    (wins) => wins.length === 0,
+    'promoted prewarm shell no longer marked hidden'
+  )
   await expect(notePage.locator('.fl-title')).toHaveValue(WELCOME_TITLE)
   await expect(notePage.locator('.fl-tone-label')).toHaveText('Mist · Soft')
   await expect(notePage.locator('.fl-editor .ProseMirror h2').first()).toHaveText(WELCOME_TITLE)
@@ -637,7 +713,7 @@ test('deleting a floating note closes its window and leaves an empty shelf that 
   await waitForState(hearth.dataDir, (state) => state.notes.length === 0, 'deleted note removed from disk')
 
   await expect(page.locator('.empty-nook')).toBeVisible()
-  await expect(page.locator('.empty-nook h2')).toHaveText('A warm, quiet place for your notes')
+  await expect(page.locator('.empty-nook h2')).toHaveText('No notes yet')
   await expect(page.locator('.shelf-empty-title')).toHaveText('No notes yet')
   await expect(page.locator('.floating-placeholder')).toHaveCount(0)
   await expect(page.locator('.note-card')).toHaveCount(0)

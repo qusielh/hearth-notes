@@ -52,7 +52,7 @@ test('fresh start seeds the welcome note and renders the sandboxed library shell
 
   // Library chrome
   await expect(page.locator('.brand-name')).toHaveText('Hearth')
-  await expect(page.locator('.brand-sub')).toHaveText('notes for your nook')
+  await expect(page.locator('.brand-sub')).toHaveCount(0)
   const search = page.locator('input.search-input')
   await expect(search).toHaveAttribute('placeholder', 'Search notes and text')
   await expect(search).toHaveAttribute('aria-label', 'Search notes')
@@ -71,7 +71,7 @@ test('fresh start seeds the welcome note and renders the sandboxed library shell
   await expect(card).toHaveCount(1)
   await expect(card).toHaveClass(/is-selected/)
   await expect(card.locator('.card-title')).toHaveText(WELCOME_TITLE)
-  await expect(card.locator('.card-excerpt')).toContainText('Welcome to your nook')
+  await expect(card.locator('.card-excerpt')).toContainText('Welcome to Hearth')
   await expect(card.locator('.card-badge[title="Pinned"]')).toHaveCount(1)
   await expect(card.locator('.card-floating-label')).toHaveCount(0)
   await expect(page.locator('.workspace .ws-title')).toHaveValue(WELCOME_TITLE)
@@ -86,7 +86,7 @@ test('fresh start seeds the welcome note and renders the sandboxed library shell
   await expect(body.locator('mark')).toContainText('Highlight a thought')
   await expect(body.locator('span[data-outline="true"]')).toHaveText('outline')
   await expect(body.locator('ul li')).toHaveCount(4)
-  await expect(body.locator('blockquote')).toContainText('Make a small corner of the internet')
+  await expect(body.locator('blockquote')).toContainText('Every note can have its own colour')
   await expect(body).toContainText('Ctrl + K')
   await expect(body).toContainText('Ctrl + F')
 
@@ -105,7 +105,8 @@ test('fresh start seeds the welcome note and renders the sandboxed library shell
   expect(note.plainText).toContain('Ctrl + K')
   const wordCount = note.plainText.trim().split(/\s+/).length
   await expect(page.locator('.workspace .ws-meta')).toContainText(`${wordCount} words`)
-  await expect(page.locator('.ws-well-foot')).toContainText(`${wordCount} words`)
+  // The word count appears once, in the workspace metadata row.
+  await expect(page.locator('.ws-well-foot')).toHaveCount(0)
 
   // One native window, with the product title
   const infos = await windowInfos(app)
@@ -256,7 +257,7 @@ test('creates a note, saves formatting and rich marks to disk, and updates the s
   // Workspace reflects the saved state
   await expect(page.locator('.workspace .ws-meta .save-status')).toHaveText('Saved')
   await expect(page.locator('.workspace .ws-meta')).toContainText('23 words')
-  await expect(page.locator('.ws-well-foot')).toContainText('23 words')
+  await expect(page.locator('.ws-well-foot')).toHaveCount(0)
   await expect(workspaceEditor(page).locator('strong')).toHaveText('morning')
   await expect(workspaceEditor(page).locator('a')).toHaveCount(0)
 
@@ -401,7 +402,7 @@ test('pins, filters, searches from the keyboard, and starts notes with shortcuts
   await expect(page.locator('.note-card .card-title')).toHaveText('Tulip sketch')
 
   // Search covers body text, not just titles.
-  await search.fill('quiet, local place')
+  await search.fill('stored in a folder on this PC')
   await expect(page.locator('.note-card')).toHaveCount(1)
   await expect(page.locator('.note-card .card-title')).toHaveText(WELCOME_TITLE)
 
@@ -702,12 +703,12 @@ test('deletes notes after confirmation, cleans up attachments, and never reseeds
   await expect(page.locator('.workspace .ws-title')).toHaveValue(WELCOME_TITLE)
   await expect(page.locator('.note-card')).toHaveCount(1)
 
-  // Delete the last note too: the nook is empty and the welcome note is not re-seeded.
+  // Delete the last note too: the shelf is empty and the welcome note is not re-seeded.
   await more.click()
   await page.locator('.menu[role="menu"]').getByRole('menuitem', { name: 'Delete note' }).click()
   await page.locator('dialog.confirm-dialog[open] .btn-danger').click()
   await expect(page.locator('.empty-nook')).toBeVisible()
-  await expect(page.locator('.empty-nook h2')).toHaveText('A warm, quiet place for your notes')
+  await expect(page.locator('.empty-nook h2')).toHaveText('No notes yet')
   await expect(page.locator('.shelf-empty-title')).toHaveText('No notes yet')
   await expect(page.locator('.note-card')).toHaveCount(0)
   const empty = await waitForState(hearth.dataDir, (state) => state.notes.length === 0, 'all notes removed')

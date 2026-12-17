@@ -32,6 +32,9 @@ const api: HearthApi = {
   updateNote: (id: string, patch: NoteUpdate) => invoke<NoteSummary>(IPC.updateNote, id, patch),
   deleteNote: (id: string) => invoke<void>(IPC.deleteNote, id),
   detachFromDrag: (id: string) => invoke<boolean>(IPC.detachFromDrag, id),
+  prewarmNoteWindow: (id: string) => invoke<void>(IPC.prewarmNoteWindow, id),
+  cancelPrewarmedWindow: (id: string) => invoke<void>(IPC.cancelPrewarmedWindow, id),
+  noteWindowReady: () => invoke<void>(IPC.noteWindowReady),
   openNoteWindow: (id: string) => invoke<void>(IPC.openNoteWindow, id),
   focusNoteWindow: (id: string) => invoke<void>(IPC.focusNoteWindow, id),
   returnToLibrary: (id: string) => invoke<void>(IPC.returnToLibrary, id),
@@ -47,6 +50,9 @@ const api: HearthApi = {
   onNotesChanged: (callback) => subscribe<[NoteSummary[]]>(IPC.notesChanged, callback),
   onFloatingChanged: (callback) => subscribe<[string[]]>(IPC.floatingChanged, callback),
   onLibrarySelectNote: (callback) => subscribe<[string]>(IPC.librarySelectNote, callback),
+  onNoteWindowStart: (callback) => subscribe<[Note]>(IPC.noteWindowStart, callback),
+  onNoteReturned: (callback) => subscribe<[Note]>(IPC.noteReturned, callback),
+  onNoteClosing: (callback) => subscribe<[]>(IPC.noteClosing, callback),
   onFlushRequest: (handler) => {
     const listener = async (): Promise<void> => {
       try {

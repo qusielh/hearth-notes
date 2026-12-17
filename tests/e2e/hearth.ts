@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -12,7 +11,7 @@ import {
 
 export const PROJECT_ROOT = resolve(__dirname, '..', '..')
 
-export const WELCOME_TITLE = 'Welcome to your nook'
+export const WELCOME_TITLE = 'Welcome to Hearth'
 
 export interface PersistedNote {
   id: string
@@ -49,6 +48,13 @@ export interface WindowInfo {
   bounds: { x: number; y: number; width: number; height: number }
 }
 
+/** Hidden prewarm shells are implementation detail, not user-facing windows. */
+export interface PrewarmWindowInfo {
+  id: number
+  title: string
+  visible: boolean
+}
+
 export interface HearthSession {
   app: ElectronApplication
   first: Page
@@ -74,6 +80,10 @@ function childEnv(dataDir: string): Record<string, string> {
   }
   env.HEARTH_USER_DATA = dataDir
   env.HEARTH_E2E = '1'
+  // Windows render at full rate with real bounds but are transparent,
+  // click-through, non-focusable, and out of the taskbar, so test runs never
+  // cover the desktop or steal focus.
+  env.HEARTH_TEST_INVISIBLE = '1'
   return env
 }
 
@@ -237,14 +247,29 @@ export async function withNewWindow(app: ElectronApplication, action: () => Prom
 
 export async function windowInfos(app: ElectronApplication): Promise<WindowInfo[]> {
   return app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows().map((win) => ({
-      id: win.webContents.id,
-      title: win.getTitle(),
-      visible: win.isVisible(),
-      minimized: win.isMinimized(),
-      alwaysOnTop: win.isAlwaysOnTop(),
-      bounds: win.getBounds()
-    }))
+    BrowserWindow.getAllWindows()
+      .filter((win) => (win as unknown as Record<string, unknown>).__hearthPrewarm !== true)
+      .map((win) => ({
+        id: win.webContents.id,
+        title: win.getTitle(),
+        visible: win.isVisible(),
+        minimized: win.isMinimized(),
+        alwaysOnTop: win.isAlwaysOnTop(),
+        bounds: win.getBounds()
+      }))
+  )
+}
+
+/** Hidden prewarmed note shells waiting for promotion (at most one at a time). */
+export async function prewarmWindows(app: ElectronApplication): Promise<PrewarmWindowInfo[]> {
+  return app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .filter((win) => (win as unknown as Record<string, unknown>).__hearthPrewarm === true)
+      .map((win) => ({
+        id: win.webContents.id,
+        title: win.getTitle(),
+        visible: win.isVisible()
+      }))
   )
 }
 
@@ -261,56 +286,24 @@ export async function libraryWindowId(app: ElectronApplication): Promise<number>
 }
 
 // ---------------------------------------------------------------------------
-// OS cursor (drag-out test needs the real pointer outside the library window)
+// Cursor (drag-out checks read a virtual cursor in main, so automated runs
+// never move the owner's real mouse pointer)
 // ---------------------------------------------------------------------------
 
-export function setPhysicalCursor(x: number, y: number): void {
-  const px = Math.round(x)
-  const py = Math.round(y)
-  if (!Number.isFinite(px) || !Number.isFinite(py)) {
+/** Sets the main-process cursor used by drag-out checks; the real pointer is untouched. */
+export async function moveCursorToDip(app: ElectronApplication, x: number, y: number): Promise<void> {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
     throw new Error(`Cursor coordinates must be finite numbers, got (${x}, ${y}).`)
   }
-  // PowerShell 5.1's -Command does not bind trailing arguments to $args, so the
-  // validated integers are interpolated directly into the script.
-  const script = `
-Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class HearthCursor {
-  [DllImport("user32.dll", SetLastError = true)]
-  public static extern bool SetCursorPos(int X, int Y);
-}
-'@
-if (-not [HearthCursor]::SetCursorPos(${px}, ${py})) { exit 1 }
-`
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
-    windowsHide: true,
-    timeout: 20_000
-  })
+  await app.evaluate((_electron, point) => {
+    const host = globalThis as typeof globalThis & { __hearthE2ECursor?: { x: number; y: number } }
+    host.__hearthE2ECursor = point
+  }, { x, y })
 }
 
 export async function cursorPoint(app: ElectronApplication): Promise<{ x: number; y: number }> {
-  return app.evaluate(({ screen }) => screen.getCursorScreenPoint())
-}
-
-/** Moves the real OS cursor to DIP coordinates, converting through the display layout. */
-export async function moveCursorToDip(app: ElectronApplication, x: number, y: number): Promise<void> {
-  const physical = await app.evaluate(
-    ({ screen }, point) => {
-      if (typeof screen.dipToScreenPoint === 'function') {
-        const converted = screen.dipToScreenPoint(point)
-        return { x: Math.round(converted.x), y: Math.round(converted.y) }
-      }
-      const scale = screen.getPrimaryDisplay().scaleFactor
-      return { x: Math.round(point.x * scale), y: Math.round(point.y * scale) }
-    },
-    { x, y }
-  )
-  setPhysicalCursor(physical.x, physical.y)
-  await poll(
-    () => cursorPoint(app),
-    (point) => Math.abs(point.x - x) <= 3 && Math.abs(point.y - y) <= 3,
-    `OS cursor near (${x}, ${y})`,
-    5000
-  )
+  return app.evaluate(({ screen }) => {
+    const host = globalThis as typeof globalThis & { __hearthE2ECursor?: { x: number; y: number } }
+    return host.__hearthE2ECursor ?? screen.getCursorScreenPoint()
+  })
 }

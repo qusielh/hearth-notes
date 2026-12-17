@@ -118,7 +118,7 @@ describe('note utilities', () => {
 
   it('builds excerpts and word counts from plain text', () => {
     expect(makeExcerpt('  hello\n\nworld  ')).toBe('hello world')
-    expect(makeExcerpt('')).toContain('waiting')
+    expect(makeExcerpt('')).toBe('')
     expect(makeExcerpt('word '.repeat(80))).toHaveLength(150)
     expect(countWords('')).toBe(0)
     expect(countWords('one two\nthree')).toBe(3)

@@ -96,6 +96,9 @@ export interface HearthApi {
   updateNote(id: string, patch: NoteUpdate): Promise<NoteSummary>
   deleteNote(id: string): Promise<void>
   detachFromDrag(id: string): Promise<boolean>
+  prewarmNoteWindow(id: string): Promise<void>
+  cancelPrewarmedWindow(id: string): Promise<void>
+  noteWindowReady(): Promise<void>
   openNoteWindow(id: string): Promise<void>
   focusNoteWindow(id: string): Promise<void>
   returnToLibrary(id: string): Promise<void>
@@ -110,5 +113,8 @@ export interface HearthApi {
   onNotesChanged(callback: (notes: NoteSummary[]) => void): Unsubscribe
   onFloatingChanged(callback: (ids: string[]) => void): Unsubscribe
   onLibrarySelectNote(callback: (id: string) => void): Unsubscribe
+  onNoteWindowStart(callback: (note: Note) => void): Unsubscribe
+  onNoteReturned(callback: (note: Note) => void): Unsubscribe
+  onNoteClosing(callback: () => void): Unsubscribe
   onFlushRequest(handler: FlushHandler): Unsubscribe
 }

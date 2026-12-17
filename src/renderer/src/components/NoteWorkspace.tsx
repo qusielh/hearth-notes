@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useRef, useState, type RefObject } from 'react'
 import { EditorContent } from '@tiptap/react'
 import { AppWindow, FolderOpen, Info, MoreHorizontal, Pin, Trash2 } from 'lucide-react'
 import { displayTitle } from '@shared/note-utils'
@@ -22,16 +22,22 @@ interface NoteWorkspaceProps {
   autoFocusTitle?: boolean
   onAutoFocusDone?: () => void
   onAbout: () => void
+  /** Prewarms the floating window when the Float note button is hovered or focused. */
+  onFloatIntent?: (id: string) => void
 }
 
-/** The library's editor pane for the selected note. Keyed by note id by its parent. */
-export function NoteWorkspace({
+/**
+ * The library's editor pane for the selected note. Keyed by note id by its
+ * parent and memoized so library-level re-renders do not reconcile the editor.
+ */
+function NoteWorkspaceView({
   note,
   saveRef,
   discardRef,
   autoFocusTitle = false,
   onAutoFocusDone,
-  onAbout
+  onAbout,
+  onFloatIntent
 }: NoteWorkspaceProps): React.JSX.Element {
   const { draft, editor, images, wordCount, imageCount } = useNoteSurface(note)
   const { toast } = useToast()
@@ -209,6 +215,8 @@ export function NoteWorkspace({
               type="button"
               className="ws-action-btn"
               onClick={() => void handleFloat()}
+              onPointerEnter={() => onFloatIntent?.(note.id)}
+              onFocus={() => onFloatIntent?.(note.id)}
               disabled={floatingBusy}
               title="Open this note in its own window"
             >
@@ -256,12 +264,6 @@ export function NoteWorkspace({
             onDropCapture={images.handleDropCapture}
             onDragOver={images.handleDragOver}
           />
-          <footer className="ws-well-foot">
-            <span>Written with care · stored on this PC</span>
-            <span>
-              {wordCount} {wordCount === 1 ? 'word' : 'words'}
-            </span>
-          </footer>
         </div>
       </div>
 
@@ -296,3 +298,5 @@ export function NoteWorkspace({
     </section>
   )
 }
+
+export const NoteWorkspace = memo(NoteWorkspaceView)

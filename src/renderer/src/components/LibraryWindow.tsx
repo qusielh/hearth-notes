@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -81,6 +82,7 @@ export function LibraryWindow(): React.JSX.Element {
   const saveRef = useRef<(() => Promise<boolean>) | null>(null)
   const discardRef = useRef<(() => void) | null>(null)
   const dragNoteIdRef = useRef<string | null>(null)
+  const returnedNotesRef = useRef<Map<string, Note>>(new Map())
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -98,6 +100,14 @@ export function LibraryWindow(): React.JSX.Element {
   const applyFloating = useCallback((ids: string[]): void => {
     floatingRef.current = ids
     setFloatingIds(ids)
+    // A handed-over note that is still listed as floating did not actually
+    // return (its window refused to close after a failed save). Drop the copy
+    // so the next successful return loads the freshest saved note instead.
+    for (const id of ids) {
+      if (returnedNotesRef.current.delete(id)) {
+        setLoadedNote((current) => (current?.id === id ? null : current))
+      }
+    }
   }, [])
 
   const applyNotes = useCallback(
@@ -106,6 +116,15 @@ export function LibraryWindow(): React.JSX.Element {
       const previous = notesRef.current
       notesRef.current = sorted
       setNotes(sorted)
+      // Drop cached merge-back copies of notes that no longer exist.
+      if (returnedNotesRef.current.size > 0) {
+        const liveIds = new Set(sorted.map((note) => note.id))
+        for (const id of [...returnedNotesRef.current.keys()]) {
+          if (!liveIds.has(id)) {
+            returnedNotesRef.current.delete(id)
+          }
+        }
+      }
       const current = selectedRef.current
       if (current && !sorted.some((note) => note.id === current)) {
         // The selected note was deleted: pick whichever neighbour slid into its
@@ -185,6 +204,20 @@ export function LibraryWindow(): React.JSX.Element {
             void requestSelectRef.current(id, false)
           })
         )
+        // Main hands over the freshly saved note just before a floating window
+        // closes. Cache it so the load effect can skip an IPC round trip, and
+        // when it is the note on screen paint it immediately so the commit that
+        // clears the floating flag shows the workspace, not a placeholder frame.
+        unsubs.push(
+          window.hearth.onNoteReturned((returned) => {
+            returnedNotesRef.current.set(returned.id, returned)
+            if (returned.id === selectedRef.current) {
+              setLoadedNote(returned)
+              setNoteLoading(false)
+              setNoteError(null)
+            }
+          })
+        )
         setPhase('ready')
       })
       .catch((error: unknown) => {
@@ -219,6 +252,14 @@ export function LibraryWindow(): React.JSX.Element {
       setNoteError(null)
       return
     }
+    const cached = returnedNotesRef.current.get(selectedId)
+    if (cached) {
+      returnedNotesRef.current.delete(selectedId)
+      setLoadedNote(cached)
+      setNoteLoading(false)
+      setNoteError(null)
+      return
+    }
     let cancelled = false
     setNoteLoading(true)
     setNoteError(null)
@@ -228,7 +269,13 @@ export function LibraryWindow(): React.JSX.Element {
         if (cancelled) {
           return
         }
-        setLoadedNote(note)
+        const fresher = returnedNotesRef.current.get(selectedId)
+        if (fresher) {
+          returnedNotesRef.current.delete(selectedId)
+          setLoadedNote(fresher)
+        } else {
+          setLoadedNote(note)
+        }
         setNoteLoading(false)
       })
       .catch((error: unknown) => {
@@ -343,6 +390,19 @@ export function LibraryWindow(): React.JSX.Element {
     [toast]
   )
 
+  // Hover, focus, or the start of a drag prewarms a hidden note window so the
+  // window shell is already loaded when the user actually floats the note.
+  const prewarmNote = useCallback((id: string): void => {
+    if (floatingRef.current.includes(id)) {
+      return
+    }
+    void window.hearth.prewarmNoteWindow(id).catch(() => undefined)
+  }, [])
+
+  const cancelPrewarm = useCallback((id: string): void => {
+    void window.hearth.cancelPrewarmedWindow(id).catch(() => undefined)
+  }, [])
+
   const floatNote = useCallback(
     async (id: string): Promise<void> => {
       if (floatingRef.current.includes(id)) {
@@ -353,6 +413,7 @@ export function LibraryWindow(): React.JSX.Element {
         if (id === selectedRef.current && saveRef.current) {
           const ok = await saveRef.current()
           if (!ok) {
+            cancelPrewarm(id)
             toast({
               tone: 'error',
               title: 'This note still has unsaved changes',
@@ -363,6 +424,7 @@ export function LibraryWindow(): React.JSX.Element {
         }
         await window.hearth.openNoteWindow(id)
       } catch (error) {
+        cancelPrewarm(id)
         toast({
           tone: 'error',
           title: 'This note could not be floated',
@@ -370,7 +432,7 @@ export function LibraryWindow(): React.JSX.Element {
         })
       }
     },
-    [focusFloating, toast]
+    [cancelPrewarm, focusFloating, toast]
   )
 
   const bringBack = useCallback(
@@ -398,15 +460,19 @@ export function LibraryWindow(): React.JSX.Element {
 
   // --- Shelf drag-out -------------------------------------------------------
 
-  const handleCardDragStart = useCallback((event: DragEvent<HTMLDivElement>, id: string): void => {
-    event.dataTransfer.effectAllowed = 'move'
-    // Only the private type is set: dropping on another app should do nothing
-    // rather than paste a note id as text.
-    event.dataTransfer.setData(NOTE_DRAG_TYPE, id)
-    dragNoteIdRef.current = id
-    setDraggingId(id)
-    setDragOutside(false)
-  }, [])
+  const handleCardDragStart = useCallback(
+    (event: DragEvent<HTMLDivElement>, id: string): void => {
+      event.dataTransfer.effectAllowed = 'move'
+      // Only the private type is set: dropping on another app should do nothing
+      // rather than paste a note id as text.
+      event.dataTransfer.setData(NOTE_DRAG_TYPE, id)
+      dragNoteIdRef.current = id
+      setDraggingId(id)
+      setDragOutside(false)
+      prewarmNote(id)
+    },
+    [prewarmNote]
+  )
 
   const handleCardDragEnd = useCallback(
     async (_event: DragEvent<HTMLDivElement>, id: string): Promise<void> => {
@@ -421,6 +487,7 @@ export function LibraryWindow(): React.JSX.Element {
         if (!wasFloating && id === selectedRef.current && saveRef.current) {
           const ok = await saveRef.current()
           if (!ok) {
+            cancelPrewarm(id)
             toast({
               tone: 'error',
               title: 'This note still has unsaved changes',
@@ -430,6 +497,11 @@ export function LibraryWindow(): React.JSX.Element {
           }
         }
         const detached = await window.hearth.detachFromDrag(id)
+        if (!detached) {
+          // Dropped back inside Hearth or the save was refused: drop the
+          // prewarmed shell right away instead of waiting for its expiry.
+          cancelPrewarm(id)
+        }
         if (detached) {
           toast({
             tone: 'info',
@@ -440,6 +512,7 @@ export function LibraryWindow(): React.JSX.Element {
           })
         }
       } catch (error) {
+        cancelPrewarm(id)
         toast({
           tone: 'error',
           title: 'This note could not be floated',
@@ -447,7 +520,7 @@ export function LibraryWindow(): React.JSX.Element {
         })
       }
     },
-    [toast]
+    [cancelPrewarm, toast]
   )
 
   const handleRootDragOver = (event: DragEvent<HTMLDivElement>): void => {
@@ -491,10 +564,26 @@ export function LibraryWindow(): React.JSX.Element {
     }
   }
 
+  // Stable callback identities keep memoized shelf cards from re-rendering
+  // when unrelated library state changes.
+  const floatNoteRef = useRef(floatNote)
+  floatNoteRef.current = floatNote
+  const handleCardFloat = useCallback((id: string): void => {
+    void floatNoteRef.current(id)
+  }, [])
+  const dragEndRef = useRef(handleCardDragEnd)
+  dragEndRef.current = handleCardDragEnd
+  const handleCardDragEndEvent = useCallback((event: DragEvent<HTMLDivElement>, id: string): void => {
+    void dragEndRef.current(event, id)
+  }, [])
+
   // --- Derived shelf data -----------------------------------------------------
 
   const pinnedCount = useMemo(() => notes.filter((note) => note.pinned).length, [notes])
-  const trimmedQuery = query.trim().toLowerCase()
+  // Filtering runs against the deferred query so keystrokes in the search box
+  // stay immediate even on a large shelf.
+  const deferredQuery = useDeferredValue(query)
+  const trimmedQuery = deferredQuery.trim().toLowerCase()
   const filtered = useMemo(() => {
     return notes.filter((note) => {
       if (filter === 'pinned' && !note.pinned) {
@@ -523,8 +612,8 @@ export function LibraryWindow(): React.JSX.Element {
       <div className="app-root library-root">
         <div className="boot-screen" role="status">
           <HearthMark size={54} />
-          <h1>Warming the hearth…</h1>
-          <p>Opening your notebook from this PC.</p>
+          <h1>Loading Hearth</h1>
+          <p>Reading your notes and images from this PC.</p>
         </div>
       </div>
     )
@@ -567,7 +656,6 @@ export function LibraryWindow(): React.JSX.Element {
           <HearthMark size={30} />
           <div className="brand-text">
             <span className="brand-name">Hearth</span>
-            <span className="brand-sub">notes for your nook</span>
           </div>
         </div>
 
@@ -674,16 +762,17 @@ export function LibraryWindow(): React.JSX.Element {
                     dragging={draggingId === note.id}
                     now={now}
                     onSelect={chooseNote}
-                    onFloat={(id) => void floatNote(id)}
+                    onFloat={handleCardFloat}
                     onDragStart={handleCardDragStart}
-                    onDragEnd={(event, id) => void handleCardDragEnd(event, id)}
+                    onDragEnd={handleCardDragEndEvent}
+                    onFloatIntent={prewarmNote}
                   />
                 ))}
               </div>
             ) : notes.length === 0 ? (
               <div className="shelf-empty">
                 <p className="shelf-empty-title">No notes yet</p>
-                <p>Your shelf is bare. Start with a single thought.</p>
+                <p>Create a note to get started.</p>
               </div>
             ) : (
               <div className="shelf-empty">
@@ -692,8 +781,8 @@ export function LibraryWindow(): React.JSX.Element {
                 </p>
                 <p>
                   {trimmedQuery
-                    ? `No notes contain “${query.trim()}”.`
-                    : 'Pin a note from its workspace and it will wait for you here.'}
+                    ? `No notes contain “${deferredQuery.trim()}”.`
+                    : 'Pin a note from its workspace to keep it at the top of the shelf.'}
                 </p>
                 <button
                   type="button"
@@ -730,11 +819,11 @@ export function LibraryWindow(): React.JSX.Element {
           {notes.length === 0 ? (
             <div className="empty-nook">
               <MugScene className="empty-mug" />
-              <h2>A warm, quiet place for your notes</h2>
+              <h2>No notes yet</h2>
               <p>
-                Write lists, plans, and passing thoughts in a rich editor. Add pictures, links,
-                colours, outlines, and highlights, then float a note into its own window when you
-                want it close by.
+                Write lists, plans, and notes in the editor. Add images, links, colours, outlines,
+                and highlights, then float a note into its own window when you want it beside other
+                work.
               </p>
               <div className="empty-actions">
                 <button type="button" className="btn btn-primary" onClick={() => void createNote()}>
@@ -813,6 +902,7 @@ export function LibraryWindow(): React.JSX.Element {
               autoFocusTitle={focusTitleId === loadedNote.id}
               onAutoFocusDone={handleAutoFocusDone}
               onAbout={openAbout}
+              onFloatIntent={prewarmNote}
             />
           ) : (
             <div className="placeholder-card" role="status">

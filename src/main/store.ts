@@ -152,34 +152,34 @@ function parsePersistedState(text: string): PersistedState {
 
 function welcomeNote(now: string, id: string): Note {
   const content = [
-    '<h2>Welcome to your nook</h2>',
-    '<p>This is a quiet, local place for the things you want to keep. Everything here stays on this PC, and it saves itself as you write.</p>',
-    '<p><mark data-color="#8ea7bf" style="background-color: rgba(142, 167, 191, 0.32)">Highlight a thought</mark>, give words a quiet <span style="color: #8ea7bf">colour</span>, or let a phrase wear an <span data-outline="true">outline</span>.</p>',
-    '<h2>Little things to try</h2>',
+    '<h2>Welcome to Hearth</h2>',
+    '<p>This notebook is stored in a folder on this PC. Changes save automatically as you write, and attached images stay in the same folder.</p>',
+    '<p><mark data-color="#8ea7bf" style="background-color: rgba(142, 167, 191, 0.32)">Highlight a thought</mark>, give words a different <span style="color: #8ea7bf">colour</span>, or apply an <span data-outline="true">outline</span>.</p>',
+    '<h2>Basics</h2>',
     '<ul>',
-    '<li>Drag a note card out of the Hearth window to let it float on your desktop.</li>',
-    '<li>Close the main window: Hearth waits in the system tray, and floating notes stay open.</li>',
-    '<li>Paste, drop, or pick an image to keep it with a note.</li>',
-    '<li>Use <strong>Ctrl + K</strong> to add a link, and <strong>Ctrl + F</strong> to search your shelf.</li>',
+    '<li>Drag a note card out of the Hearth window to open it in a floating window.</li>',
+    '<li>Close the library window: Hearth stays in the system tray, and floating notes stay open.</li>',
+    '<li>Paste, drop, or pick an image to store it with a note.</li>',
+    '<li>Use <strong>Ctrl + K</strong> to add a link, and <strong>Ctrl + F</strong> to search your notes.</li>',
     '</ul>',
-    '<blockquote><p>Make a small corner of the internet that is only yours — then close the door and write.</p></blockquote>',
-    '<p>When you are ready, start a new note. This one can stay or be deleted; your nook is yours.</p>'
+    '<blockquote><p>Every note can have its own colour, outline, and pinned state, and can be opened in a floating window for side-by-side reference.</p></blockquote>',
+    '<p>Create a note with Ctrl + N or the New note button. This example note can be edited or deleted.</p>'
   ].join('')
   const plainText = [
-    'Welcome to your nook',
-    'This is a quiet, local place for the things you want to keep. Everything here stays on this PC, and it saves itself as you write.',
-    'Highlight a thought, give words a quiet colour, or let a phrase wear an outline.',
-    'Little things to try',
-    'Drag a note card out of the Hearth window to let it float on your desktop.',
-    'Close the main window: Hearth waits in the system tray, and floating notes stay open.',
-    'Paste, drop, or pick an image to keep it with a note.',
-    'Use Ctrl + K to add a link, and Ctrl + F to search your shelf.',
-    'Make a small corner of the internet that is only yours — then close the door and write.',
-    'When you are ready, start a new note. This one can stay or be deleted; your nook is yours.'
+    'Welcome to Hearth',
+    'This notebook is stored in a folder on this PC. Changes save automatically as you write, and attached images stay in the same folder.',
+    'Highlight a thought, give words a different colour, or apply an outline.',
+    'Basics',
+    'Drag a note card out of the Hearth window to open it in a floating window.',
+    'Close the library window: Hearth stays in the system tray, and floating notes stay open.',
+    'Paste, drop, or pick an image to store it with a note.',
+    'Use Ctrl + K to add a link, and Ctrl + F to search your notes.',
+    'Every note can have its own colour, outline, and pinned state, and can be opened in a floating window for side-by-side reference.',
+    'Create a note with Ctrl + N or the New note button. This example note can be edited or deleted.'
   ].join('\n')
   return {
     id,
-    title: 'Welcome to your nook',
+    title: 'Welcome to Hearth',
     content,
     plainText,
     color: 'mist',
