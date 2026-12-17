@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FolderOpen } from 'lucide-react'
 import type { AppInfo } from '@shared/types'
 import { Modal, useModalTitleId } from '../ui/Modal'
@@ -13,6 +13,7 @@ interface AboutDialogProps {
 /** Shows the product identity, version, and the exact folder that holds the notebook. */
 export function AboutDialog({ open, onClose }: AboutDialogProps): React.JSX.Element {
   const titleId = useModalTitleId()
+  const closeRef = useRef<HTMLButtonElement>(null)
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -40,7 +41,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps): React.JSX.Elem
   }, [open])
 
   return (
-    <Modal open={open} onClose={onClose} titleId={titleId} className="about-dialog">
+    <Modal open={open} onClose={onClose} titleId={titleId} className="about-dialog" initialFocusRef={closeRef}>
       <div className="about-head">
         <HearthMark size={58} />
         <div>
@@ -79,7 +80,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps): React.JSX.Elem
           Open data folder
         </button>
         <span className="spacer" />
-        <button type="button" className="btn btn-primary" onClick={onClose} autoFocus>
+        <button ref={closeRef} type="button" className="btn btn-primary" onClick={onClose} autoFocus>
           Close
         </button>
       </div>
