@@ -25,7 +25,7 @@ Current truth only. History belongs in `WORKLOG.md`; rationale belongs in `DECIS
 - **Installer is unsigned.** `electron-builder.yml` configures no code-signing certificate, so Windows SmartScreen is expected to warn on first launch of an installer built on this machine. Tracked in `DEVNOTES.md`.
 - **Installer not executed during verification.** `dist/Hearth-Setup-0.1.0.exe` was built and its metadata and icon inspected, and the unpacked packaged app from the same build was launched, but the installer itself was not run. Start-menu/desktop shortcuts, uninstaller, install-directory choice, and run-after-finish are unverified; the jump list is registered in packaged code but was not visually inspected. Tracked in `DEVNOTES.md`.
 - **GitHub release asset not published.** `v0.1.0` exists as a git tag; there is no GitHub Release or uploaded installer asset. The installer stays local in `dist/` (gitignored). Tracked in `DEVNOTES.md`.
-- **E2E suite depends on real window focus.** One earlier link-dialog run missed typed input when real keyboard activity from outside the test landed in the focused test window; it did not reproduce in the final full run or more than 20 subsequent isolated repetitions. Not a product defect in Hearth, but a test-environment constraint. Tracked in `DEVNOTES.md`.
+- **E2E suite depends on real window focus.** One earlier link-dialog run missed typed input when real keyboard activity from outside the test landed in the focused test window; it did not reproduce in the final full run or more than 20 subsequent isolated repetitions. On 2026-12-17 the confirmation rerun on `release/0.1.0` was disturbed by a foreground game that also held the OS cursor clipped at the screen centre: 16 of 19 tests passed, while the byte-identical code passed 19/19 at `34df856`. This is a test-environment constraint, not a product defect; a clean rerun on a free desktop is tracked in `DEVNOTES.md`.
 - **No measured performance baselines.** Cold start, typing latency, and write times have not been benchmarked; there is no `PERFORMANCE.md`. Target figures in `PLAN.md` section 12 are goals, not measurements.
 - **Tray-failure path is unhandled `[inferred]`.** `createTray()` does not catch `Tray` construction errors, and `Menu.setApplicationMenu(null)` leaves no fallback menu; if tray creation failed, startup would reject before the library opens. Not reproduced on Windows; tracked in `DEVNOTES.md`.
 - **Renderer crash recovery is not implemented `[inferred]`.** No `render-process-gone` handler reloads a crashed note or library renderer; the window would need to be closed and reopened. Not reproduced; tracked in `DEVNOTES.md`.
@@ -37,7 +37,8 @@ Current truth only. History belongs in `WORKLOG.md`; rationale belongs in `DECIS
 ## Next actions
 
 1. Address the follow-ups in `DEVNOTES.md` for the next version: tray creation guard, renderer crash recovery, code signing, packaged jump-list/shortcut verification, and measured performance baselines.
-2. If a downloadable GitHub Release is wanted, add an explicit release workflow that attaches signed installers and asks before publishing assets.
+2. Re-run `npm run test:e2e` on the release tree when the desktop is free of games/fullscreen apps to reconfirm 19/19; the release-branch confirmation run was disturbed by outside desktop activity (16/19, identical code passed 19/19 at `34df856`; see `RELEASES.md`).
+3. If a downloadable GitHub Release is wanted, add an explicit release workflow that attaches signed installers and asks before publishing assets.
 
 ## Risks and constraints
 
