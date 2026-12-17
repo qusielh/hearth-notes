@@ -1,0 +1,37 @@
+appId: com.qusie.hearth
+productName: Hearth
+copyright: Copyright © 2026 Qusie
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources
+    to: resources
+    filter:
+      - icon.png
+      - tray.png
+      - tray@2x.png
+asar: true
+win:
+  icon: build/icon.ico
+  executableName: Hearth
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: Hearth-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Hearth
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
