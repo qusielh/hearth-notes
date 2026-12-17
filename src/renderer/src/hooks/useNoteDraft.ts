@@ -29,6 +29,15 @@ export interface UseNoteDraftOptions {
   onError?: (error: unknown) => void
   /** Typing settles for this long before a write; appearance changes save immediately. */
   debounceMs?: number
+  /**
+   * Runs before any drain or pending check. Lets the caller hand over deferred
+   * work (such as editor serialization) that has not reached the patch queue.
+   */
+  beforeFlush?: () => void
+  /** True while the caller holds edits that have not been queued as a patch yet. */
+  hasDeferredChanges?: () => boolean
+  /** Runs at the start of discard(), so deferred work can be dropped with the queue. */
+  onDiscard?: () => void
 }
 
 /**
@@ -53,6 +62,12 @@ export function useNoteDraft(note: Note, options: UseNoteDraftOptions = {}): Not
   const onErrorRef = useRef(options.onError)
   onSavedRef.current = options.onSaved
   onErrorRef.current = options.onError
+  const beforeFlushRef = useRef(options.beforeFlush)
+  const hasDeferredRef = useRef(options.hasDeferredChanges)
+  const onDiscardRef = useRef(options.onDiscard)
+  beforeFlushRef.current = options.beforeFlush
+  hasDeferredRef.current = options.hasDeferredChanges
+  onDiscardRef.current = options.onDiscard
 
   const [title, setTitleState] = useState(note.title)
   const [color, setColorState] = useState<NoteColor>(note.color)
@@ -69,6 +84,7 @@ export function useNoteDraft(note: Note, options: UseNoteDraftOptions = {}): Not
 
   const hasPendingChanges = useCallback((): boolean => {
     return (
+      Boolean(hasDeferredRef.current?.()) ||
       Object.keys(pendingRef.current).length > 0 ||
       inFlightRef.current !== null ||
       statusRef.current === 'error'
@@ -150,6 +166,7 @@ export function useNoteDraft(note: Note, options: UseNoteDraftOptions = {}): Not
   }
 
   const saveNow = useCallback(async (): Promise<boolean> => {
+    beforeFlushRef.current?.()
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current)
       timerRef.current = null
@@ -164,6 +181,7 @@ export function useNoteDraft(note: Note, options: UseNoteDraftOptions = {}): Not
   }, [saveNow])
 
   const discard = useCallback(() => {
+    onDiscardRef.current?.()
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current)
       timerRef.current = null
@@ -237,6 +255,7 @@ export function useNoteDraft(note: Note, options: UseNoteDraftOptions = {}): Not
   // Hiding or leaving the app should not wait for the typing debounce.
   useEffect(() => {
     const flush = (): void => {
+      beforeFlushRef.current?.()
       if (hasPendingRef.current()) {
         void drain()
       }
@@ -272,6 +291,7 @@ export function useNoteDraft(note: Note, options: UseNoteDraftOptions = {}): Not
   // Leaving the note (switch, float, close) must not strand the last keystrokes.
   useEffect(() => {
     return () => {
+      beforeFlushRef.current?.()
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current)
         timerRef.current = null

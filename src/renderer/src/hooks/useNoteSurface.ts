@@ -16,6 +16,14 @@ export interface NoteSurface {
   imageCount: number
 }
 
+/**
+ * Serialization (getHTML/getText), clamping, and word/image counting are too
+ * expensive to run on every keystroke in a long note. They settle for this long
+ * after the last edit; saveNow, retry, blur, close flushes, and unmount call
+ * the draft's beforeFlush hook, which serializes synchronously before draining.
+ */
+const SERIALIZE_DEBOUNCE_MS = 140
+
 function countImages(html: string): number {
   return (html.match(/<img\b/gi) ?? []).length
 }
@@ -27,18 +35,63 @@ function countImages(html: string): number {
  */
 export function useNoteSurface(note: Note): NoteSurface {
   const { toast } = useToast()
-  const draft = useNoteDraft(note)
+  const editorRef = useRef<Editor | null>(null)
+  const serializeTimerRef = useRef<number | null>(null)
+  const hasUnserializedRef = useRef(false)
+  const flushContentRef = useRef<() => void>(() => undefined)
+
+  const draft = useNoteDraft(note, {
+    beforeFlush: () => flushContentRef.current(),
+    hasDeferredChanges: () => hasUnserializedRef.current,
+    onDiscard: () => {
+      hasUnserializedRef.current = false
+      if (serializeTimerRef.current !== null) {
+        window.clearTimeout(serializeTimerRef.current)
+        serializeTimerRef.current = null
+      }
+    }
+  })
+
   const [wordCount, setWordCount] = useState(() => countWords(note.plainText))
   const [imageCount, setImageCount] = useState(() => countImages(note.content))
+
+  const flushContent = useCallback((): void => {
+    if (serializeTimerRef.current !== null) {
+      window.clearTimeout(serializeTimerRef.current)
+      serializeTimerRef.current = null
+    }
+    if (!hasUnserializedRef.current) {
+      return
+    }
+    hasUnserializedRef.current = false
+    const current = editorRef.current
+    if (!current || current.isDestroyed) {
+      return
+    }
+    const html = current.getHTML()
+    const plainText = clampPlainText(current.getText())
+    draft.queueContent(html, plainText)
+    setWordCount(countWords(plainText))
+    setImageCount(countImages(html))
+  }, [draft.queueContent])
+  flushContentRef.current = flushContent
+
+  const scheduleContent = useCallback((): void => {
+    hasUnserializedRef.current = true
+    if (serializeTimerRef.current !== null) {
+      window.clearTimeout(serializeTimerRef.current)
+    }
+    serializeTimerRef.current = window.setTimeout(() => {
+      serializeTimerRef.current = null
+      flushContent()
+    }, SERIALIZE_DEBOUNCE_MS)
+  }, [flushContent])
 
   const editor = useNoteEditor({
     content: note.content,
     onUpdate: (current: Editor) => {
-      const html = current.getHTML()
-      const plainText = clampPlainText(current.getText())
-      draft.queueContent(html, plainText)
-      setWordCount(countWords(plainText))
-      setImageCount(countImages(html))
+      editorRef.current = current
+      scheduleContent()
     },
     onLinkError: (error: unknown) => {
       toast({
@@ -48,8 +101,20 @@ export function useNoteSurface(note: Note): NoteSurface {
       })
     }
   })
+  editorRef.current = editor
 
   const images = useImageInsertion(editor, note.id)
+
+  // The draft's unmount cleanup has already flushed through beforeFlush(); this
+  // only drops a still-armed timer when the surface unmounts with nothing pending.
+  useEffect(() => {
+    return () => {
+      if (serializeTimerRef.current !== null) {
+        window.clearTimeout(serializeTimerRef.current)
+        serializeTimerRef.current = null
+      }
+    }
+  }, [])
 
   const saveNowRef = useRef(draft.saveNow)
   saveNowRef.current = draft.saveNow

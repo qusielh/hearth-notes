@@ -37,6 +37,9 @@ export function useNoteEditor({
   return useEditor(
     {
       immediatelyRender: true,
+      // Typing must not re-render the workspace: the editor view updates itself
+      // and the toolbar subscribes to formatting state through useEditorState.
+      shouldRerenderOnTransaction: false,
       extensions: [
         StarterKit.configure({
           heading: { levels: [1, 2, 3] },

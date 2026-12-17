@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import type { Editor } from '@tiptap/react'
+import { useEditorState, type Editor } from '@tiptap/react'
 import { useToast } from '../ui/Toast'
 import { errorMessage } from '../lib/errors'
 import {
@@ -128,6 +128,83 @@ function Divider(): React.JSX.Element {
   return <span className="tool-divider" role="separator" aria-orientation="vertical" />
 }
 
+interface ToolbarState {
+  headingLevel: 0 | 1 | 2 | 3
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  strike: boolean
+  code: boolean
+  highlight: boolean
+  textOutline: boolean
+  bulletList: boolean
+  orderedList: boolean
+  taskList: boolean
+  blockquote: boolean
+  codeBlock: boolean
+  link: boolean
+  textColor: string
+  highlightColor: string
+  canUndo: boolean
+  canRedo: boolean
+}
+
+const IDLE_TOOLBAR_STATE: ToolbarState = {
+  headingLevel: 0,
+  bold: false,
+  italic: false,
+  underline: false,
+  strike: false,
+  code: false,
+  highlight: false,
+  textOutline: false,
+  bulletList: false,
+  orderedList: false,
+  taskList: false,
+  blockquote: false,
+  codeBlock: false,
+  link: false,
+  textColor: '',
+  highlightColor: '',
+  canUndo: false,
+  canRedo: false
+}
+
+/**
+ * Formatting state is read through useEditorState, so the toolbar alone
+ * re-renders when the selection or marks change. With
+ * shouldRerenderOnTransaction: false, the note surface stays still while typing.
+ */
+function selectToolbarState(editor: Editor): ToolbarState {
+  const headingLevel = editor.isActive('heading', { level: 1 })
+    ? 1
+    : editor.isActive('heading', { level: 2 })
+      ? 2
+      : editor.isActive('heading', { level: 3 })
+        ? 3
+        : 0
+  return {
+    headingLevel,
+    bold: editor.isActive('bold'),
+    italic: editor.isActive('italic'),
+    underline: editor.isActive('underline'),
+    strike: editor.isActive('strike'),
+    code: editor.isActive('code'),
+    highlight: editor.isActive('highlight'),
+    textOutline: editor.isActive('textOutline'),
+    bulletList: editor.isActive('bulletList'),
+    orderedList: editor.isActive('orderedList'),
+    taskList: editor.isActive('taskList'),
+    blockquote: editor.isActive('blockquote'),
+    codeBlock: editor.isActive('codeBlock'),
+    link: editor.isActive('link'),
+    textColor: String(editor.getAttributes('textStyle').color ?? ''),
+    highlightColor: String(editor.getAttributes('highlight').color ?? ''),
+    canUndo: editor.can().chain().focus().undo().run(),
+    canRedo: editor.can().chain().focus().redo().run()
+  }
+}
+
 interface LinkDialogState {
   open: boolean
   mode: 'insert' | 'edit'
@@ -155,13 +232,29 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
   const colorRef = useRef<HTMLButtonElement>(null)
   const highlightRef = useRef<HTMLButtonElement>(null)
 
-  const headingLevel = editor.isActive('heading', { level: 1 })
-    ? 1
-    : editor.isActive('heading', { level: 2 })
-      ? 2
-      : editor.isActive('heading', { level: 3 })
-        ? 3
-        : 0
+  const {
+    headingLevel,
+    bold,
+    italic,
+    underline,
+    strike,
+    code,
+    highlight,
+    textOutline,
+    bulletList,
+    orderedList,
+    taskList,
+    blockquote,
+    codeBlock,
+    link,
+    textColor,
+    highlightColor,
+    canUndo,
+    canRedo
+  } = useEditorState({
+    editor,
+    selector: ({ editor: current }) => selectToolbarState(current)
+  }) ?? IDLE_TOOLBAR_STATE
 
   const blockActions: MenuAction[] = [
     {
@@ -201,9 +294,6 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
       }
     }
   ]
-
-  const textColor = String(editor.getAttributes('textStyle').color ?? '')
-  const highlightColor = String(editor.getAttributes('highlight').color ?? '')
 
   const openLinkDialog = useCallback((): void => {
     const { from, to } = editor.state.selection
@@ -265,10 +355,10 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
         }}
       >
         <div className="tool-group">
-          <ToolButton label="Undo" title="Undo (Ctrl+Z)" disabled={!editor.can().chain().focus().undo().run()} onClick={() => editor.chain().focus().undo().run()}>
+          <ToolButton label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => editor.chain().focus().undo().run()}>
             <Undo2 size={17} />
           </ToolButton>
-          <ToolButton label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!editor.can().chain().focus().redo().run()} onClick={() => editor.chain().focus().redo().run()}>
+          <ToolButton label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={() => editor.chain().focus().redo().run()}>
             <Redo2 size={17} />
           </ToolButton>
         </div>
@@ -293,19 +383,19 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
         <Divider />
 
         <div className="tool-group">
-          <ToolButton label="Bold" title="Bold (Ctrl+B)" active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <ToolButton label="Bold" title="Bold (Ctrl+B)" active={bold} onClick={() => editor.chain().focus().toggleBold().run()}>
             <Bold size={17} />
           </ToolButton>
-          <ToolButton label="Italic" title="Italic (Ctrl+I)" active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          <ToolButton label="Italic" title="Italic (Ctrl+I)" active={italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
             <Italic size={17} />
           </ToolButton>
-          <ToolButton label="Underline" title="Underline (Ctrl+U)" active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()}>
+          <ToolButton label="Underline" title="Underline (Ctrl+U)" active={underline} onClick={() => editor.chain().focus().toggleUnderline().run()}>
             <Underline size={17} />
           </ToolButton>
-          <ToolButton label="Strikethrough" title="Strikethrough (Ctrl+Shift+S)" active={editor.isActive('strike')} onClick={() => editor.chain().focus().toggleStrike().run()}>
+          <ToolButton label="Strikethrough" title="Strikethrough (Ctrl+Shift+S)" active={strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
             <Strikethrough size={17} />
           </ToolButton>
-          <ToolButton label="Inline code" title="Inline code (Ctrl+E)" active={editor.isActive('code')} onClick={() => editor.chain().focus().toggleCode().run()}>
+          <ToolButton label="Inline code" title="Inline code (Ctrl+E)" active={code} onClick={() => editor.chain().focus().toggleCode().run()}>
             <Code size={17} />
           </ToolButton>
         </div>
@@ -374,7 +464,7 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
             buttonRef={highlightRef}
             hasPopup="dialog"
             expanded={highlightOpen}
-            active={editor.isActive('highlight')}
+            active={highlight}
             onClick={() => setHighlightOpen((open) => !open)}
           >
             <Highlighter size={17} />
@@ -425,7 +515,7 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
           <ToolButton
             label="Outline text"
             title="Outline text (Ctrl+Shift+O)"
-            active={editor.isActive('textOutline')}
+            active={textOutline}
             onClick={() => editor.chain().focus().toggleTextOutline().run()}
           >
             <Type size={17} />
@@ -435,19 +525,19 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
         <Divider />
 
         <div className="tool-group">
-          <ToolButton label="Bullet list" title="Bullet list" active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+          <ToolButton label="Bullet list" title="Bullet list" active={bulletList} onClick={() => editor.chain().focus().toggleBulletList().run()}>
             <List size={17} />
           </ToolButton>
-          <ToolButton label="Numbered list" title="Numbered list" active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+          <ToolButton label="Numbered list" title="Numbered list" active={orderedList} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
             <ListOrdered size={17} />
           </ToolButton>
-          <ToolButton label="Checklist" title="Checklist" active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()}>
+          <ToolButton label="Checklist" title="Checklist" active={taskList} onClick={() => editor.chain().focus().toggleTaskList().run()}>
             <ListChecks size={17} />
           </ToolButton>
-          <ToolButton label="Quote" title="Quote" active={editor.isActive('blockquote')} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
+          <ToolButton label="Quote" title="Quote" active={blockquote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
             <Quote size={17} />
           </ToolButton>
-          <ToolButton label="Code block" title="Code block" active={editor.isActive('codeBlock')} onClick={() => editor.chain().focus().toggleCodeBlock().run()}>
+          <ToolButton label="Code block" title="Code block" active={codeBlock} onClick={() => editor.chain().focus().toggleCodeBlock().run()}>
             <SquareCode size={17} />
           </ToolButton>
           <ToolButton label="Divider" title="Divider" onClick={() => editor.chain().focus().setHorizontalRule().run()}>
@@ -458,7 +548,7 @@ export function Toolbar({ editor, onPickImage, insertingImages }: ToolbarProps):
         <Divider />
 
         <div className="tool-group">
-          <ToolButton label="Add or edit link" title="Link (Ctrl+K)" active={editor.isActive('link')} onClick={openLinkDialog}>
+          <ToolButton label="Add or edit link" title="Link (Ctrl+K)" active={link} onClick={openLinkDialog}>
             <Link2 size={17} />
           </ToolButton>
           <ToolButton label="Insert image" title="Insert image" disabled={insertingImages} onClick={onPickImage}>
