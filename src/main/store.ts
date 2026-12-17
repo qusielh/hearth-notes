@@ -294,6 +294,11 @@ export class NotesStore {
     return sortNotes(this.state.notes.map(toSummary))
   }
 
+  /** Full notes for maintenance jobs such as startup attachment garbage collection. */
+  getAllNotes(): Note[] {
+    return this.state.notes.map((note) => ({ ...note }))
+  }
+
   getNote(id: string): Note {
     return { ...this.requireNote(id) }
   }
@@ -501,10 +506,14 @@ export class NotesStore {
   }
 
   private startWrite(): void {
-    this.writePromise = this.drainWrites().finally(() => {
+    const run = this.drainWrites().finally(() => {
       // No other writer can start while writePromise is set, so clearing here is race-free.
       this.writePromise = null
     })
+    // Attach a handler so fire-and-forget geometry/settings writes never surface as an
+    // unhandled rejection. Callers that await flush() still observe the original error.
+    void run.catch(() => undefined)
+    this.writePromise = run
   }
 
   private async drainWrites(): Promise<void> {
