@@ -8,6 +8,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/library.css'
 import './styles/editor.css'
+import './styles/note-window.css'
 import { App } from './App'
 
 const container = document.getElementById('root')

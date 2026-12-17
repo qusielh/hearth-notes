@@ -1,0 +1,180 @@
+/*
+ * Hearth design tokens. The dark theme is fixed for v0.1.0; every surface reads
+ * from these variables so the cards, editor well, popovers, and floating windows
+ * stay in one warm family.
+ */
+:root {
+  color-scheme: dark;
+
+  --bg-0: #140f0c;
+  --bg-1: #1b1410;
+  --bg-2: #241b15;
+  --bg-3: #2f231b;
+
+  --ink: #f5eadf;
+  --ink-soft: #c9b8a9;
+  --ink-muted: #958273;
+
+  --line: rgba(248, 224, 194, 0.12);
+  --line-strong: rgba(248, 224, 194, 0.22);
+
+  --accent: #e7ae6c;
+  --accent-strong: #f6c98a;
+  --accent-soft: rgba(231, 174, 108, 0.16);
+  --accent-ink: #2a1a0c;
+
+  --danger: #e58b7f;
+  --danger-strong: #f3a59a;
+  --danger-soft: rgba(229, 139, 127, 0.14);
+  --ok: #a9d3ae;
+
+  --font-ui: 'Nunito Variable', 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-well: 26px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 10px 26px rgba(8, 5, 3, 0.35);
+  --shadow-2: 0 18px 48px rgba(8, 5, 3, 0.52);
+
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur: 160ms;
+
+  --topbar-h: 52px;
+  --note-bar-h: 48px;
+  /* Native Windows overlay controls sit over the top-right corner of each window. */
+  --overlay-reserve: 146px;
+
+  /* Defaults until a tone supplies its own; overridden by [data-tone]. */
+  --tone-accent: #f4c37a;
+  --tone-card-a: #2e2218;
+  --tone-card-b: #20170f;
+  --tone-well-a: #251c14;
+  --tone-well-b: #1a130e;
+  --tone-line: rgba(244, 195, 122, 0.26);
+  --tone-line-strong: rgba(244, 195, 122, 0.52);
+  --tone-glow: rgba(244, 195, 122, 0.14);
+  --tone-window: #17110d;
+  --tone-overlay: #1d1610;
+  --tone-shadow: rgba(6, 4, 2, 0.45);
+}
+
+/*
+ * Note tones are dark and roomy, never pastel cards. Each supplies a card
+ * gradient, an editor-well gradient, an accent for markers and dots, a border
+ * family, a native-window base colour, and a tinted shadow.
+ */
+[data-tone='honey'] {
+  --tone-accent: #f4c37a;
+  --tone-card-a: #2e2218;
+  --tone-card-b: #20170f;
+  --tone-well-a: #261d14;
+  --tone-well-b: #1a130e;
+  --tone-line: rgba(244, 195, 122, 0.26);
+  --tone-line-strong: rgba(244, 195, 122, 0.52);
+  --tone-glow: rgba(244, 195, 122, 0.14);
+  --tone-window: #17110d;
+  --tone-overlay: #1d1610;
+  --tone-shadow: rgba(8, 5, 2, 0.46);
+}
+
+[data-tone='rose'] {
+  --tone-accent: #f0a3ad;
+  --tone-card-a: #301e23;
+  --tone-card-b: #21141a;
+  --tone-well-a: #281920;
+  --tone-well-b: #1a1014;
+  --tone-line: rgba(240, 163, 173, 0.26);
+  --tone-line-strong: rgba(240, 163, 173, 0.52);
+  --tone-glow: rgba(240, 163, 173, 0.14);
+  --tone-window: #181012;
+  --tone-overlay: #1e1315;
+  --tone-shadow: rgba(10, 4, 6, 0.48);
+}
+
+[data-tone='sage'] {
+  --tone-accent: #a9d3ae;
+  --tone-card-a: #202d23;
+  --tone-card-b: #162019;
+  --tone-well-a: #1b271e;
+  --tone-well-b: #111813;
+  --tone-line: rgba(169, 211, 174, 0.24);
+  --tone-line-strong: rgba(169, 211, 174, 0.5);
+  --tone-glow: rgba(169, 211, 174, 0.13);
+  --tone-window: #101611;
+  --tone-overlay: #131b15;
+  --tone-shadow: rgba(3, 8, 5, 0.46);
+}
+
+[data-tone='sky'] {
+  --tone-accent: #9cc7ea;
+  --tone-card-a: #1d2b38;
+  --tone-card-b: #131d26;
+  --tone-well-a: #18242f;
+  --tone-well-b: #0f171e;
+  --tone-line: rgba(156, 199, 234, 0.24);
+  --tone-line-strong: rgba(156, 199, 234, 0.5);
+  --tone-glow: rgba(156, 199, 234, 0.13);
+  --tone-window: #0e151c;
+  --tone-overlay: #111922;
+  --tone-shadow: rgba(3, 6, 10, 0.48);
+}
+
+[data-tone='lavender'] {
+  --tone-accent: #c5b4f2;
+  --tone-card-a: #29213a;
+  --tone-card-b: #1b1528;
+  --tone-well-a: #221b30;
+  --tone-well-b: #151020;
+  --tone-line: rgba(197, 180, 242, 0.26);
+  --tone-line-strong: rgba(197, 180, 242, 0.52);
+  --tone-glow: rgba(197, 180, 242, 0.14);
+  --tone-window: #14111b;
+  --tone-overlay: #191522;
+  --tone-shadow: rgba(6, 3, 12, 0.5);
+}
+
+[data-tone='clay'] {
+  --tone-accent: #f0a47c;
+  --tone-card-a: #31211a;
+  --tone-card-b: #22160f;
+  --tone-well-a: #291b13;
+  --tone-well-b: #1a110c;
+  --tone-line: rgba(240, 164, 124, 0.26);
+  --tone-line-strong: rgba(240, 164, 124, 0.52);
+  --tone-glow: rgba(240, 164, 124, 0.14);
+  --tone-window: #18110e;
+  --tone-overlay: #1e1511;
+  --tone-shadow: rgba(9, 4, 2, 0.47);
+}
+
+[data-tone='cocoa'] {
+  --tone-accent: #d9b08c;
+  --tone-card-a: #261c17;
+  --tone-card-b: #1a130f;
+  --tone-well-a: #201712;
+  --tone-well-b: #15100d;
+  --tone-line: rgba(217, 176, 140, 0.24);
+  --tone-line-strong: rgba(217, 176, 140, 0.48);
+  --tone-glow: rgba(217, 176, 140, 0.12);
+  --tone-window: #120d0b;
+  --tone-overlay: #17110e;
+  --tone-shadow: rgba(6, 4, 2, 0.5);
+}
+
+[data-tone='moon'] {
+  --tone-accent: #c9ced6;
+  --tone-card-a: #242830;
+  --tone-card-b: #181a1f;
+  --tone-well-a: #1e2127;
+  --tone-well-b: #131519;
+  --tone-line: rgba(201, 206, 214, 0.22);
+  --tone-line-strong: rgba(201, 206, 214, 0.46);
+  --tone-glow: rgba(201, 206, 214, 0.12);
+  --tone-window: #121317;
+  --tone-overlay: #16171b;
+  --tone-shadow: rgba(2, 3, 5, 0.5);
+}
