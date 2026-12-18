@@ -1,23 +1,26 @@
 # Hearth
 
-Hearth is a calm, local-first notebook for Windows. It is a real desktop application built with Electron, React, TypeScript, and Tiptap: a dark, muted blue-grey room where each note is a card with its own tone and outline, and any note can be lifted out of the library into its own floating window. Closing the library hides it to the system tray; it does not quit Hearth or close floating notes.
+Hearth is a local-first notebook for Windows. It is a real desktop application built with Electron, React, TypeScript, and Tiptap: a dark, muted blue-grey room where each note is a card with its own tone and outline, and any note can be lifted out of the library into its own floating window. Closing the library hides it to the system tray; it does not quit Hearth or close floating notes.
 
 Hearth is not a website, not a browser wrapped around a remote page, and not a synced service. It has no account system, no telemetry, no cloud dependency, and makes no network requests for your content. Notes and images live in one folder on this PC.
 
 ## Why it exists
 
-Most note apps either live in a browser tab or push your writing into someone else's cloud. Hearth was built as the opposite: a cozy desk-lamp application for thinking and planning that feels native on Windows and keeps every note, image, and preference in a single readable data folder that you can copy as a backup.
+Most note apps either live in a browser tab or push your writing into someone else's cloud. Hearth was built as the opposite: a native Windows application for thinking and planning that keeps every note, image, and preference in a single readable data folder that you can copy as a backup.
 
 ## Status
 
 - **Profile:** `product`
-- **Status:** `working` (verified 2026-12-17 @ `e9a0b15`, with the packaged build from the same tree)
-- **Verified on 2026-12-17:**
+- **Status:** `working` (verified 2026-12-18 @ `369956c` for source and tests; the packaged v0.1.0 evidence from 2026-12-17 remains the release record)
+- **Verified on 2026-12-18 @ `369956c`:**
+  - `npm run build` passed typecheck, 28 Vitest unit tests across `tests/shared.test.ts`, `tests/store.test.ts`, and `tests/attachments.test.ts`, and the electron-vite production build. `npx playwright test` passed 19 Playwright Electron tests across `tests/e2e/library.spec.ts` (9) and `tests/e2e/windows.spec.ts` (10) against the built app in `out/`, with invisible windows and a virtual cursor.
+  - [Measured performance](docs/PERFORMANCE.md): the per-keystroke ~100 ms hitch in a 320-paragraph note is gone (worst typing frame 33.2 ms median, 0 frames over 50 ms), bringing a note back from its floating window shows no loading placeholder (0 of 3 runs), and a deliberate hover halves float time compared with a cold window.
+- **Verified on 2026-12-17 for the `v0.1.0` release:**
   - Source tests at `34df856`/`e9a0b15`: `npm run typecheck` passed; `npm test` passed 28 Vitest unit tests across `tests/shared.test.ts`, `tests/store.test.ts`, and `tests/attachments.test.ts`; `npm run build` passed typecheck, unit tests, and the electron-vite production build; `npm run test:e2e` passed 19 Playwright Electron tests across `tests/e2e/library.spec.ts` (9) and `tests/e2e/windows.spec.ts` (10) against the built app in `out/`.
   - Packaged build at `e9a0b15`: electron-builder `26.18.0` produced `dist/Hearth-Setup-0.1.0.exe` (NSIS x64, 128,367,676 bytes, SHA-256 `D736DE40074C6B1C9AE4DA398D1A3539CA6A10A262F1102FA9D4FAA91C230842`; ProductName `Hearth`, ProductVersion `0.1.0`, Company `Qusie`) and `dist/win-unpacked/Hearth.exe` (251,237,376 bytes, SHA-256 `1217B8AFB2450F8845274C471237E3C6AA93BD2FA8518DE6461AF3358967B842`; ProductName `Hearth`, FileDescription `Hearth`, ProductVersion `0.1.0.0`). Both carry the cool blue-grey Hearth icon. `dist/win-unpacked/resources/app.asar` holds `out/main/index.js`, `out/preload/index.js`, and the built renderer assets, with `resources/icon.png`, `tray.png`, and `tray@2x.png` as extraResources.
   - Packaged launch check: launched `dist/win-unpacked/Hearth.exe` against an isolated `HEARTH_USER_DATA` folder. The library opened as a visible `Hearth` window with a window icon and seeded the pinned `Welcome to your nook` note (`mist`); closing the library kept the process alive with zero visible windows and persisted `trayHintShown: true`; a second launch with `--new-note` exited 0 and the first instance opened a floating `Untitled note — Hearth` (`rose`); a third launch with `--note=<welcome-id>` exited 0 and opened `Welcome to your nook — Hearth` alongside it.
-  - `v0.1.0` is tagged on `main`; the release contents and full evidence are in [`docs/RELEASES.md`](docs/RELEASES.md).
-- **Known limits:** the installer is not code-signed, so Windows SmartScreen may warn on first launch; the built installer has not been executed, so installation, Start-menu/desktop shortcuts, the uninstaller, and the jump list were not visually inspected (the unpacked app from the same build was launched and checked); the installer is kept locally in `dist/` (gitignored) and no GitHub Release asset was uploaded; there are no measured performance baselines yet; and the Playwright suite drives real windows, so outside keyboard input during a run can interfere with typing assertions (see `docs/DEVNOTES.md`).
+  - `v0.1.0` is tagged on `main` at `1d4e80c`; the release contents and full evidence are in [`docs/RELEASES.md`](docs/RELEASES.md). The 2026-12-18 changes are unreleased on `dev`.
+- **Known limits:** the installer is not code-signed, so Windows SmartScreen may warn on first launch; the built installer has not been executed, so installation, Start-menu/desktop shortcuts, the uninstaller, and the jump list were not visually inspected (the unpacked app from the same build was launched and checked); the installer is kept locally in `dist/` (gitignored) and no GitHub Release asset was uploaded; the performance numbers in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) come from one Windows development machine and do not cover the packaged app, low-end hardware, high-DPI, or multi-monitor setups; and the Playwright suite runs with `HEARTH_TEST_INVISIBLE=1`, so it does not exercise real OS pointer motion or visual appearance (see `docs/DEVNOTES.md`).
 
 ## Requirements
 
@@ -70,9 +73,9 @@ npm start
 
 ### A first note, end to end
 
-1. Launch Hearth. On a fresh data folder the library opens with one pinned sample note, **Welcome to your nook**, which shows highlights, a text colour, outline text, a list, a quote, and the main shortcuts. You can edit it, unpin it, or delete it like any other note.
+1. Launch Hearth. On a fresh data folder the library opens with one pinned sample note, **Welcome to Hearth**, which shows highlights, a text colour, outline text, a list, a quote, and the main shortcuts. You can edit it, unpin it, or delete it like any other note.
 2. Choose **New note** in the top bar (or press `Ctrl+N`). The new note gets the next tone in the eight-tone cycle and appears on the shelf on the left.
-3. Type a title in the large title field and write in the editor well. Formatting is saved automatically after a short pause; the footer status reads `Saved` only after the main process confirms the JSON write.
+3. Type a title in the large title field and write in the editor well. Formatting is saved automatically after a short pause; the save status reads `Saved` only after the main process confirms the JSON write.
 4. Use the toolbar to add structure and style: block style (paragraph, heading 1-3), bold, italic, underline, strikethrough, inline code, text colour, highlight, outline text, bullet/numbered/checklist, quote, code block, divider, links, images, and clear formatting. Text colour and highlight palettes each open from their toolbar button.
 5. Click **Customise** in the workspace header to change the note's tone (`Mist`, `Rosewood`, `Sage`, `Rain Sky`, `Lavender`, `Terracotta`, `Cocoa`, `Moon`) and outline (`Soft`, `Stitched`, `Double`, `Bare`). The card, editor well, and floating-window controls all follow the tone.
 6. To float a note, click **Float note**, click the float button on a shelf card, or drag a card and release it outside the Hearth library window. The note opens in its own native window with its own taskbar button, title, icon, and trailing native window controls. While it floats, the library shows a placeholder for it and does not edit it concurrently.
@@ -103,10 +106,11 @@ npm start
 ### Floating note windows
 
 - A note can have at most one floating window. Asking to float a note that is already floating focuses the existing window instead.
+- Hovering, focusing, or starting to drag a Float control prewarms a hidden note window for up to 15 seconds, so a deliberate click opens the window faster. A quick click that arrives before the shell is ready still opens normally.
 - Each floating window starts at 360×460 minimum, defaults to 470×640, remembers its last bounds per note, and is re-placed onto a visible display's work area if its saved position is off-screen. The library defaults to 1240×800 with a 940×620 minimum and remembers its bounds and maximised state.
 - The floating title bar has the Hearth mark and `Floating note` label, an **Always on top** pin toggle, a `Note actions` menu (`Open Hearth`, `Bring note back to library`, `Delete note`), and the native Windows controls coloured to match the note tone.
 - The floating footer shows save status, word count, and an **Open library** button. `Ctrl+W` saves and closes the floating window; `Ctrl+N` saves and opens a new floating note for quick capture.
-- **Bring note back to library** saves and closes the floating window and opens the library with that note selected. If the last save failed, the note window stays open and the library reports that the note could not be saved.
+- **Bring note back to library** saves, fades and closes the floating window, and opens the library with that note already loaded, without a loading placeholder. If the last save failed, the note window stays open and the library reports that the note could not be saved.
 - Closing a floating window flushes pending edits first. If you quit Hearth while a save fails, a native dialog offers **Keep Hearth open** or **Quit anyway** so a failed disk write is not silently discarded.
 
 ### Tray, notifications, and startup arguments
@@ -149,6 +153,7 @@ Hearth has no settings screen and no account configuration. Everything it needs 
 | `attachments\<noteId>\<uuid>.<ext>` | Note images | Served to renderers only through `hearth-asset://local/...`. |
 | `HEARTH_USER_DATA` | Unset | Developer and test override that points `userData` at another folder before the store loads. Not intended for normal use. |
 | `HEARTH_E2E=1` | Unset | Test-only switch that suppresses the first-hide native tray notification so Playwright runs stay deterministic. Never set this for normal use. |
+| `HEARTH_TEST_INVISIBLE=1` | Unset | Test-only switch, honored only together with `HEARTH_E2E=1`: E2E windows render at full rate but are transparent, click-through, non-focusable, and absent from the taskbar. Never set this for normal use. |
 
 Each note record stores `id`, `title`, `content` (Tiptap HTML), `plainText`, `color`, `outline`, `pinned`, `createdAt`, `updatedAt`, `alwaysOnTop`, and optional `bounds`. Settings store optional `libraryBounds`, `libraryMaximized`, `lastSelectedNoteId`, `trayHintShown`, and `seeded`.
 
@@ -193,7 +198,7 @@ The full structure, invariants, failure modes, and security boundaries are in [`
 | Build the Windows installer | `npm run dist` |
 | Build an unpacked Windows app directory | `npm run dist:dir` |
 
-`npm run test:e2e` builds first, then Playwright launches the built app in `out/` with a throwaway `HEARTH_USER_DATA` folder per test and `HEARTH_E2E=1`. The suite is serial (`workers: 1`), launches real native windows, and asserts DOM, persisted JSON, and main-process window state instead of screenshots. Traces, videos, and screenshots are disabled.
+`npm run test:e2e` builds first, then Playwright launches the built app in `out/` with a throwaway `HEARTH_USER_DATA` folder per test, `HEARTH_E2E=1`, and `HEARTH_TEST_INVISIBLE=1`. The suite is serial (`workers: 1`); its native windows render at full rate but are transparent, click-through, non-focusable, and absent from the taskbar, and drag tests use a virtual main-process cursor instead of the real OS pointer. It asserts DOM, persisted JSON, and main-process window state instead of screenshots. Traces, videos, and screenshots are disabled.
 
 Development happens on `dev` in small atomic commits with `type(scope): summary` subjects and bodies covering why, what changed, alternatives considered, and verification. Production is promoted by cherry-picking selected `dev` commits onto a release branch cut from `main`, fast-forwarding `main`, and tagging `vX.Y.Z`; there are no merge commits and published tags are immutable. See [`docs/RELEASES.md`](docs/RELEASES.md) for release contents and verification.
 
@@ -202,6 +207,7 @@ Development happens on `dev` in small atomic commits with `type(scope): summary`
 - [`docs/INDEX.md`](docs/INDEX.md) - documentation map and reading order.
 - [`docs/STATE.md`](docs/STATE.md) - current verified truth.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) - components, data flow, invariants, failure modes.
+- [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) - measured performance method, results, and tradeoffs.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) - architecture and design decision records.
 - [`docs/RELEASES.md`](docs/RELEASES.md) - release history and verification evidence.
 - [`docs/SECURITY.md`](docs/SECURITY.md) - threat model and security controls.

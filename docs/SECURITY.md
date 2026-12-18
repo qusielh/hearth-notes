@@ -2,9 +2,9 @@
 
 - **Profile:** product
 - **Status:** working
-- **Last verified:** 2026-12-17 @ `e9a0b15` (packaged build from the same tree)
+- **Last verified:** 2026-12-18 @ `369956c` (source, tests, and measured performance on the built app; packaged evidence remains the v0.1.0 record from 2026-12-17)
 - **Audience:** maintainers, agents, and anyone reviewing Hearth before installing it
-- **Related:** [`INDEX.md`](INDEX.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DECISIONS.md`](DECISIONS.md), [`DEVNOTES.md`](DEVNOTES.md)
+- **Related:** [`INDEX.md`](INDEX.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DECISIONS.md`](DECISIONS.md), [`DEVNOTES.md`](DEVNOTES.md), [`PERFORMANCE.md`](PERFORMANCE.md)
 
 ## Scope and model
 
@@ -32,7 +32,8 @@ Hearth is a single-user, local-first Windows desktop app. There is no server, no
 ### Process and renderer isolation
 
 - Every BrowserWindow uses `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, and a preload script (`baseWindowOptions()` in `src/main/index.ts`).
-- The preload exposes one object (`window.hearth`) with 21 named methods: 17 invoke methods and 4 subscription methods, each returning an unsubscribe callback. It does not expose `ipcRenderer`, `require`, `process`, filesystem paths, or arbitrary channel names. E2E verifies `typeof window.require === 'undefined'`, `typeof window.process === 'undefined'`, and `Object.isFrozen(window.hearth) === true`.
+- The preload exposes one object (`window.hearth`) with 27 named methods: 20 invoke methods and 7 subscription methods, each returning an unsubscribe callback. It does not expose `ipcRenderer`, `require`, `process`, filesystem paths, or arbitrary channel names. E2E verifies `typeof window.require === 'undefined'`, `typeof window.process === 'undefined'`, and `Object.isFrozen(window.hearth) === true`.
+- Under the test-only `HEARTH_TEST_INVISIBLE=1` (honored only together with `HEARTH_E2E=1`), `baseWindowOptions()` adds `opacity: 0`, `skipTaskbar: true`, `focusable: false`, and `backgroundThrottling: false`, and `attachNavigationGuards` calls `setIgnoreMouseEvents(true)`; window roles, bounds, navigation guards, and IPC checks are unchanged. These options never apply in normal runs (see `DEVNOTES.md`).
 - Main sets `Menu.setApplicationMenu(null)`; devtools can only be toggled with `F12` when `!app.isPackaged` (`attachNavigationGuards`). Packaged builds have no devtools shortcut.
 - `app.on('web-contents-created')` prevents `<webview>` attachment for every `webContents`.
 
@@ -63,16 +64,18 @@ base-uri 'none'; form-action 'none'
 
 ### IPC authorization and validation
 
-- Channel names are shared constants (`src/shared/channels.ts`); there are 22 channels: 17 `invoke` handlers, 4 main-to-renderer events (`notes:changed`, `floating:changed`, `library:select-note`, `window:flush-request`), and 1 renderer-to-main send (`window:flush-done`).
-- Fifteen of the seventeen invoke handlers call `requireRole(event)`, which looks up the sender `webContents.id` in `windowRoles` (populated only at `BrowserWindow` creation) and rejects unknown senders with `This window is not allowed to perform that action.` Closing a window removes its role. The two exceptions are deliberate and narrow: `app:info` returns only the app name, version, and `userData` path (the same information shown in About Hearth), and `app:open-data-folder` opens the `userData` folder in Explorer (it reads no note content). `window:flush-done` is a one-way send listener that resolves only the pending flush entry keyed by `event.sender.id`; it carries no payload and reads or writes no data.
+- Channel names are shared constants (`src/shared/channels.ts`); there are 28 channels: 20 `invoke` handlers, 7 main-to-renderer events (`notes:changed`, `floating:changed`, `window:flush-request`, `library:select-note`, `notes:window-start`, `notes:returned`, `notes:closing`), and 1 renderer-to-main send (`window:flush-done`).
+- Eighteen of the twenty invoke handlers call `requireRole(event)`, which looks up the sender `webContents.id` in `windowRoles` (populated only at `BrowserWindow` creation) and rejects unknown senders with `This window is not allowed to perform that action.` Closing a window removes its role. The two exceptions are deliberate and narrow: `app:info` returns only the app name, version, and `userData` path (the same information shown in About Hearth), and `app:open-data-folder` opens the `userData` folder in Explorer (it reads no note content). `window:flush-done` is a one-way send listener that resolves only the pending flush entry keyed by `event.sender.id`; it carries no payload and reads or writes no data.
 - Capability rules:
   - `app:bootstrap` is available to both roles; `notice` is returned only to the library.
   - `notes:create` is library-only.
   - `notes:get`: a note window can read only its own id; the library can read any note, but never displays a floating note's editor.
   - `notes:update`, `attachments:save`: blocked for the library when the note is floating; a note window can only update/attach to its own note (`requireEditableNote`).
   - `notes:delete`: allowed from the library or the note's own window only; a note window cannot delete another note.
-  - `notes:detach-from-drag`: library-only and only opens a window when main's own `screen.getCursorScreenPoint()` is outside the library bounds.
-  - `notes:open-window`: library-only. `notes:return-to-library`: the note's own window (or library) only; flushes before close.
+  - `notes:detach-from-drag`: library-only and only opens a window when main's own `currentCursorPoint()` (the real `screen.getCursorScreenPoint()`, or the test-only `__hearthE2ECursor` under invisible E2E mode) is outside the library bounds.
+  - `notes:open-window`: library-only. `notes:return-to-library`: the note's own window (or library) only; flushes, waits 140 ms for the fade, flushes again, hands the fresh note only to the library (`notes:returned`), then closes the window. If the renderer's `beforeunload` guard refuses the close, main broadcasts `floating:changed` so the library drops the cached copy and throws instead of showing a stale note.
+  - `notes:prewarm-window` and `notes:cancel-prewarm`: library-only. Prewarm requires an existing note that is neither floating nor already prewarmed, keeps at most one hidden shell (`PREWARM_TTL_MS = 15000`, cancel-all on a new prewarm), never adds the shell to `noteWindows` or public floating state, saves no bounds, and only becomes a floating window through promotion. `notes:window-ready` is note-role only: it marks the sender's own prewarm ready or reveals the sender's own promoted start; a library sender is ignored and a note window cannot target another note's window.
+  - Main-to-renderer events are targeted: `notes:window-start` goes only to the promoted note renderer, `notes:closing` only to the closing note renderer, and `notes:returned` only to the library.
   - `notes:focus-window`, `library:open`, `notes:create-floating`, `window:close`: any registered role, scoped to that role's own window(s).
   - `library:set-selected`: library-only, ignores unknown ids or non-string values.
   - `attachments:save`: validates note id/editability, MIME in `{image/webp, image/jpeg, image/png, image/gif}`, `ArrayBuffer`/typed-array data, and the 15 MB limit in `AttachmentStore`.
@@ -100,7 +103,7 @@ base-uri 'none'; form-action 'none'
 - No code sends notes, images, or metadata over the network. Runtime dependencies are bundled; the only network-capable behaviour is `shell.openExternal` on a user-requested validated link, which hands the URL to the user's default browser outside Hearth.
 - E2E and Playwright dependencies are dev-only and are not loaded by the packaged app. No analytics SDK, crash reporter, or auto-updater is configured.
 - There are no secrets in the repository. The `.gitignore` excludes `.env*`, build outputs, logs, and test artifacts. `electron-builder.yml` contains only public product metadata and a copyright line.
-- `HEARTH_USER_DATA` (data-folder override) and `HEARTH_E2E=1` (suppresses the first-hide notification) are non-secret dev/test hooks. They are documented in `DEVNOTES.md` as not-for-normal-use.
+- `HEARTH_USER_DATA` (data-folder override), `HEARTH_E2E=1` (suppresses the first-hide notification), and `HEARTH_TEST_INVISIBLE=1` (honored only with `HEARTH_E2E=1`: transparent, click-through, non-focusable E2E windows plus a virtual main-process cursor) are non-secret dev/test hooks. They are documented in `DEVNOTES.md` as not-for-normal-use. Prewarming holds at most one hidden renderer for up to 15 s and never writes extra note data to disk.
 
 ### Release and distribution
 
@@ -111,6 +114,7 @@ base-uri 'none'; form-action 'none'
 
 ## Verification evidence
 
+- 2026-12-18 @ `369956c`: `npm run build` passed typecheck, 28 Vitest unit tests across the three test files, and the electron-vite production build; `npx playwright test` passed 19 Playwright tests (9 library, 10 windows) in 1.1 minutes with `HEARTH_TEST_INVISIBLE=1`. `tests/e2e/library.spec.ts` still asserts the production CSP meta tag (`default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `frame-src 'none'`, no `unsafe-eval`), that `require` and `process` are undefined, that `window.hearth` is frozen, and that About leaks nothing beyond name/version/dataPath. New or updated assertions cover neutral copy (no brand subtitle or editor footer, `Welcome to Hearth`, empty-state headings), a hidden prewarm shell at drag-start that is cancelled on an inside drop and promoted without a leftover marker, zero return placeholders in two bring-back flows, and the failed-save messages `This note could not be saved, so its window is still open.` and `This note still has unsaved changes`. Measured performance results are in [`PERFORMANCE.md`](PERFORMANCE.md).
 - 2026-12-17 @ `34df856`: `npm run test:e2e` passed the typecheck, 28 unit tests, electron-vite build, and 19 Playwright tests. `tests/e2e/library.spec.ts` asserts the production CSP meta tag contains `default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `frame-src 'none'`, and does not contain `unsafe-eval`; asserts `require` and `process` are undefined in the renderer and `window.hearth` is frozen; asserts the About dialog does not leak anything beyond name/version/dataPath; asserts link validation errors and rejection of unsupported inputs.
 - `tests/shared.test.ts` passed 12 tests covering URL normalisation/scheme blocking, external-open guard, attachment URL build/parse/traversal rejection, attachment HTML extraction, clamps, sorting, summaries, bounds fitting, and launch argument parsing.
 - `tests/attachments.test.ts` passed 4 tests covering save/resolve inside root, MIME/empty/invalid-id/traversal rejection, folder removal, and GC boundaries.
@@ -120,7 +124,7 @@ base-uri 'none'; form-action 'none'
 
 ## Findings and limitations
 
-No known critical or high-severity vulnerabilities were identified in the code at `e9a0b15` (the application code is unchanged from `34df856`, where the review and automated suite were run) through source review and the automated suite. The following limitations are recorded honestly:
+No known critical or high-severity vulnerabilities were identified in the code at `369956c` (the 2026-12-18 changes, reviewed against source and the automated suite) or at the v0.1.0 code `e9a0b15`. The following limitations are recorded honestly:
 
 | Item | Severity | Description | Status / follow-up |
 |---|---|---|---|
@@ -131,6 +135,8 @@ No known critical or high-severity vulnerabilities were identified in the code a
 | Tray creation failure unhandled `[inferred]` | Low (availability) | `createTray()` is not guarded and there is no fallback exit menu; failure would reject startup before windows open. Not reproduced. | Tracked in `DEVNOTES.md`; consider guarded startup for v0.1.1. |
 | Renderer crash recovery missing `[inferred]` | Low (availability) | No `render-process-gone` handler; a crashed renderer leaves a blank window to close and reopen. Not reproduced; data already saved stays on disk. | Tracked in `DEVNOTES.md`. |
 | `HEARTH_USER_DATA` override active in production main code | Low | An attacker who can set environment variables for the user's session could redirect Hearth to another data folder (they could already read/write files as that user). | Accepted as a dev/test hook; documented as not for shortcuts. |
+| `HEARTH_TEST_INVISIBLE=1` and `__hearthE2ECursor` test seams | Low (test-only) | Honored only while `HEARTH_E2E=1` is set. Invisible mode hides windows from the desktop, makes them click-through and non-focusable, and lets tests set a virtual cursor instead of moving the real pointer. An attacker who can set environment variables for the user's session could hide Hearth's windows, but such an attacker already controls the session. | Accepted test hook; documented as never-for-normal-use in `DEVNOTES.md`. |
+| Prewarmed hidden shell | Low (resource/privacy) | Hovering a Float control creates one hidden note window (up to 15 s) that may load a note the user never floats. It is library-only, limited to one shell, saves nothing, disappears on TTL, cancellation, hide, or quit, and shows nothing until promoted. | Accepted for faster floating; recorded in ADR-0009 and `PERFORMANCE.md`. |
 | External links open the default browser | Informational | A validated URL is handed to the OS browser, where its own security model applies. Hearth validates only scheme/shape, not destination trustworthiness. | Standard behaviour; link title and README explain. |
 | Playwright/dev dependency supply chain | Informational | Build relies on npm packages and electron-builder's NSIS download; `package-lock.json` pins resolved versions. | Run `npm audit` before future releases if network access is available; not run for this record `[unknown]`. |
 
